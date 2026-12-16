@@ -14,6 +14,7 @@ public sealed class SelectMoveTool : ITool
     private WallEdge? _pendingSubdivideEdge;
     private SubdivideEdgeCommand? _subdivideCommand;
     private bool _edgeDragStarted;
+    private double _edgeHitThreshold = 12;
 
     public SelectMoveTool() : this(new GeometryService(), new WallGraphService()) { }
 
@@ -27,6 +28,13 @@ public sealed class SelectMoveTool : ITool
     }
 
     public string Id => "select";
+
+    public void SetEdgeHitThreshold(double worldThreshold)
+    {
+        _edgeHitThreshold = worldThreshold > 0
+            ? worldThreshold
+            : 12;
+    }
 
     public void OnPointerPressed(EditorContext context, Point position)
     {
@@ -51,7 +59,7 @@ public sealed class SelectMoveTool : ITool
 
         foreach (var room in context.Map.Rooms)
         {
-            var edge = _wallGraph.HitTestEdge(room.Boundary, position, 12);
+            var edge = _wallGraph.HitTestEdge(room.Boundary, position, _edgeHitThreshold);
             if (edge != null)
             {
                 _pendingSubdivideGraph = room.Boundary;
@@ -73,7 +81,7 @@ public sealed class SelectMoveTool : ITool
 
         foreach (var freeWall in context.Map.FreeWalls)
         {
-            var edge = _wallGraph.HitTestEdge(freeWall.Graph, position, 12);
+            var edge = _wallGraph.HitTestEdge(freeWall.Graph, position, _edgeHitThreshold);
             if (edge != null)
             {
                 _pendingSubdivideGraph = freeWall.Graph;

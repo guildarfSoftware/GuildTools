@@ -29,6 +29,7 @@ public sealed class MapCanvas : Control
     private CorePoint _lastPointerPosition;
     private CorePoint _roomStartWorld;
     private CorePoint _roomCurrentWorld;
+    private CorePoint? _edgeHandleWorld;
     private bool _isPanning;
     private bool _isDrawingRoom;
 
@@ -50,7 +51,10 @@ public sealed class MapCanvas : Control
 
         if (_session.Tools.Activate(toolId))
         {
-            ActiveToolName = toolId == "room" ? "Room" : "Select";
+            if (_session.Tools.ActiveTool is SelectMoveTool selectTool)
+                selectTool.SetEdgeHitThreshold(12 / _camera.Zoom);
+
+            ActiveToolName = toolId == "room" ? "Room" : toolId == "eraser" ? "Eraser" : "Select";
             InvalidateVisual();
         }
     }
@@ -105,6 +109,9 @@ public sealed class MapCanvas : Control
 
                 if (_isDrawingRoom)
                     RenderRoomPreview(surface.Canvas, viewport);
+
+                if (_edgeHandleWorld is { } edgeHandle)
+                    RenderEdgeHandle(surface.Canvas, viewport, edgeHandle);
             }
         }
 
@@ -138,6 +145,28 @@ public sealed class MapCanvas : Control
         canvas.DrawRect(rect, stroke);
     }
 
+    private void RenderEdgeHandle(SKCanvas canvas, Viewport viewport, CorePoint worldPosition)
+    {
+        var screen = viewport.WorldToScreen(worldPosition);
+
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(255, 255, 255, 235),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        using var stroke = new SKPaint
+        {
+            Color = new SKColor(40, 140, 220, 255),
+            StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawCircle((float)screen.X, (float)screen.Y, 7, fill);
+        canvas.DrawCircle((float)screen.X, (float)screen.Y, 7, stroke);
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -159,6 +188,10 @@ public sealed class MapCanvas : Control
         {
             var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
             var worldPosition = viewport.ScreenToWorld(screenPosition);
+
+            if (_session.Tools.ActiveTool is SelectMoveTool selectTool)
+                selectTool.SetEdgeHitThreshold(12 / _camera.Zoom);
+
             _session.Tools.ActiveTool?.OnPointerPressed(_session.Context, worldPosition);
 
             if (_session.Tools.ActiveTool?.Id == "room")
@@ -197,6 +230,48 @@ public sealed class MapCanvas : Control
                 var moveViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
                 var worldPosition = moveViewport.ScreenToWorld(new CorePoint(position.X, position.Y));
                 _session.Tools.ActiveTool?.OnPointerMoved(_session.Context, worldPosition);
+
+                if (_session.Tools.ActiveTool?.Id == "select" && Map != null)
+                {
+                    var wallGraph = new WallGraphService();
+                    var threshold = 12 / _camera.Zoom;
+                    WallGraph? hoveredGraph = null;
+                    WallEdge? hoveredEdge = null;
+
+                    foreach (var room in Map.Rooms)
+                    {
+                        var edge = wallGraph.HitTestEdge(room.Boundary, worldPosition, threshold);
+                        if (edge != null)
+                        {
+                            hoveredGraph = room.Boundary;
+                            hoveredEdge = edge;
+                            break;
+                        }
+                    }
+
+                    if (hoveredGraph == null)
+                    {
+                        foreach (var freeWall in Map.FreeWalls)
+                        {
+                            var edge = wallGraph.HitTestEdge(freeWall.Graph, worldPosition, threshold);
+                            if (edge != null)
+                            {
+                                hoveredGraph = freeWall.Graph;
+                                hoveredEdge = edge;
+                                break;
+                            }
+                        }
+                    }
+
+                    _edgeHandleWorld = hoveredGraph != null && hoveredEdge != null
+                        ? wallGraph.ClosestPointOnEdge(hoveredGraph, hoveredEdge.Id, worldPosition)
+                        : null;
+                }
+                else
+                {
+                    _edgeHandleWorld = null;
+                }
+
                 InvalidateVisual();
             }
             return;
@@ -228,6 +303,7 @@ public sealed class MapCanvas : Control
             InvalidateVisual();
         }
 
+        _edgeHandleWorld = null;
         e.Pointer.Capture(null);
     }
 
@@ -253,18 +329,22 @@ public sealed class MapCanvas : Control
         else if (e.Key == Key.V)
         {
             _session.Tools.Activate("select");
+            if (_session.Tools.ActiveTool is SelectMoveTool selectTool)
+                selectTool.SetEdgeHitThreshold(12 / _camera.Zoom);
             ActiveToolName = "Select";
             e.Handled = true;
         }
         else if (e.Key == Key.R)
         {
             _session.Tools.Activate("room");
+            _edgeHandleWorld = null;
             ActiveToolName = "Room";
             e.Handled = true;
         }
         else if (e.Key == Key.E)
         {
             _session.Tools.Activate("eraser");
+            _edgeHandleWorld = null;
             ActiveToolName = "Eraser";
             e.Handled = true;
         }

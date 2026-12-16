@@ -1,4 +1,5 @@
 ﻿using GuildTools.Core.Models;
+using GuildTools.Core.Services;
 
 namespace GuildTools.Editor.Tests;
 
@@ -234,6 +235,108 @@ public class EditorFoundationTests
         Assert.Equal(5, room.Boundary.Nodes.Count);
         Assert.Equal(5, room.Boundary.Edges.Count);
         Assert.True(context.History.Undo());
+    }
+
+    [Fact]
+    public void SelectMoveTool_PreservesEachRoomEdge()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-hit-test",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                    new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+
+        var points = new[]
+        {
+            new Point(50, 0),
+            new Point(100, 50),
+            new Point(50, 100),
+            new Point(0, 50)
+        };
+
+        foreach (var point in points)
+        {
+            var testMap = new Map();
+            var testRoom = new Room
+            {
+                Id = "room-hit-test",
+                Boundary = new WallGraph
+                {
+                    Nodes =
+                    {
+                        new WallNode { Id = "n1", Position = new Point(0, 0) },
+                        new WallNode { Id = "n2", Position = new Point(100, 0) },
+                        new WallNode { Id = "n3", Position = new Point(100, 100) },
+                        new WallNode { Id = "n4", Position = new Point(0, 100) }
+                    },
+                    Edges =
+                    {
+                        new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                        new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                        new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                        new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+                    }
+                }
+            };
+            testMap.Rooms.Add(testRoom);
+
+            var context = new EditorContext(testMap);
+            var tool = new SelectMoveTool();
+            tool.OnPointerPressed(context, point);
+            tool.OnPointerMoved(context, point + new Point(5, 5));
+
+            Assert.Equal(5, testRoom.Boundary.Nodes.Count);
+            Assert.Equal(5, testRoom.Boundary.Edges.Count);
+            Assert.True(context.History.Undo());
+            Assert.Equal(4, testRoom.Boundary.Nodes.Count);
+        }
+    }
+
+    [Fact]
+    public void WallGraphService_HitTestReturnsOnlyClickedEdge()
+    {
+        var graph = new WallGraph
+        {
+            Nodes =
+            {
+                new WallNode { Id = "n1", Position = new Point(0, 0) },
+                new WallNode { Id = "n2", Position = new Point(100, 0) },
+                new WallNode { Id = "n3", Position = new Point(100, 100) },
+                new WallNode { Id = "n4", Position = new Point(0, 100) }
+            },
+            Edges =
+            {
+                new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+            }
+        };
+        var service = new WallGraphService();
+
+        Assert.Equal("north", service.HitTestEdge(graph, new Point(50, 0), 12)?.Id);
+        Assert.Equal("east", service.HitTestEdge(graph, new Point(100, 50), 12)?.Id);
+        Assert.Equal("south", service.HitTestEdge(graph, new Point(50, 100), 12)?.Id);
+        Assert.Equal("west", service.HitTestEdge(graph, new Point(0, 50), 12)?.Id);
+        Assert.Null(service.HitTestEdge(graph, new Point(50, 50), 12));
     }
 
     [Fact]
