@@ -7,7 +7,7 @@ public sealed class SubdivideEdgeCommand : IEditorCommand
 {
     private readonly WallGraph _graph;
     private readonly string _edgeId;
-    private readonly Point _position;
+    private Point _position;
     private readonly IWallGraphService _wallGraph;
     private WallNode? _createdNode;
 
@@ -20,6 +20,13 @@ public sealed class SubdivideEdgeCommand : IEditorCommand
         _edgeId = edgeId ?? throw new ArgumentNullException(nameof(edgeId));
         _position = position;
         _wallGraph = wallGraph;
+    }
+
+    public void MoveTo(Point position)
+    {
+        _position = position;
+        if (_createdNode != null)
+            _createdNode.Position = position;
     }
 
     public void Execute()

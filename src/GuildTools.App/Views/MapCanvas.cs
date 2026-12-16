@@ -191,7 +191,16 @@ public sealed class MapCanvas : Control
         }
 
         if (!_isPanning)
+        {
+            if (_session != null)
+            {
+                var moveViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+                var worldPosition = moveViewport.ScreenToWorld(new CorePoint(position.X, position.Y));
+                _session.Tools.ActiveTool?.OnPointerMoved(_session.Context, worldPosition);
+                InvalidateVisual();
+            }
             return;
+        }
 
         var current = new CorePoint(position.X, position.Y);
         var panViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);

@@ -226,11 +226,50 @@ public class EditorFoundationTests
         map.Rooms.Add(room);
         var context = new EditorContext(map);
 
-        new SelectMoveTool().OnPointerPressed(context, new Point(50, 0));
+        var tool = new SelectMoveTool();
+        tool.OnPointerPressed(context, new Point(50, 0));
+        tool.OnPointerMoved(context, new Point(50, 20));
+        tool.OnPointerReleased(context, new Point(50, 20));
 
         Assert.Equal(5, room.Boundary.Nodes.Count);
         Assert.Equal(5, room.Boundary.Edges.Count);
         Assert.True(context.History.Undo());
+    }
+
+    [Fact]
+    public void SelectMoveTool_ClickDoesNotSubdivideEdge()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-click-edge",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "e1", StartNodeId = "n1", EndNodeId = "n2" },
+                    new WallEdge { Id = "e2", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "e3", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "e4", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(50, 0));
+        tool.OnPointerReleased(context, new Point(50, 0));
+
+        Assert.Equal(4, room.Boundary.Nodes.Count);
+        Assert.Equal(4, room.Boundary.Edges.Count);
     }
 
     [Fact]

@@ -10,6 +10,10 @@ public sealed class SelectMoveTool : ITool
     private Point _pressPosition;
     private Room? _selectedRoom;
     private Entity? _selectedEntity;
+    private WallGraph? _pendingSubdivideGraph;
+    private WallEdge? _pendingSubdivideEdge;
+    private SubdivideEdgeCommand? _subdivideCommand;
+    private bool _edgeDragStarted;
 
     public SelectMoveTool() : this(new GeometryService(), new WallGraphService()) { }
 
@@ -29,6 +33,10 @@ public sealed class SelectMoveTool : ITool
         _pressPosition = position;
         _selectedRoom = null;
         _selectedEntity = null;
+        _pendingSubdivideGraph = null;
+        _pendingSubdivideEdge = null;
+        _subdivideCommand = null;
+        _edgeDragStarted = false;
         context.Selection.Clear();
 
         foreach (var entity in context.Map.Entities)
@@ -46,7 +54,8 @@ public sealed class SelectMoveTool : ITool
             var edge = _wallGraph.HitTestEdge(room.Boundary, position, 12);
             if (edge != null)
             {
-                context.History.Execute(new SubdivideEdgeCommand(room.Boundary, edge.Id, position));
+                _pendingSubdivideGraph = room.Boundary;
+                _pendingSubdivideEdge = edge;
                 return;
             }
         }
@@ -67,7 +76,8 @@ public sealed class SelectMoveTool : ITool
             var edge = _wallGraph.HitTestEdge(freeWall.Graph, position, 12);
             if (edge != null)
             {
-                context.History.Execute(new SubdivideEdgeCommand(freeWall.Graph, edge.Id, position));
+                _pendingSubdivideGraph = freeWall.Graph;
+                _pendingSubdivideEdge = edge;
                 return;
             }
         }
@@ -75,10 +85,39 @@ public sealed class SelectMoveTool : ITool
 
     public void OnPointerMoved(EditorContext context, Point position)
     {
+        if (_pendingSubdivideGraph == null || _pendingSubdivideEdge == null)
+            return;
+
+        if (_geometry.Distance(_pressPosition, position) < 4)
+            return;
+
+        if (!_edgeDragStarted)
+        {
+            _subdivideCommand = new SubdivideEdgeCommand(
+                _pendingSubdivideGraph,
+                _pendingSubdivideEdge.Id,
+                position,
+                _wallGraph);
+            context.History.Execute(_subdivideCommand);
+            _edgeDragStarted = true;
+        }
+        else
+        {
+            _subdivideCommand!.MoveTo(position);
+        }
     }
 
     public void OnPointerReleased(EditorContext context, Point position)
     {
+        if (_pendingSubdivideGraph != null)
+        {
+            _pendingSubdivideGraph = null;
+            _pendingSubdivideEdge = null;
+            _subdivideCommand = null;
+            _edgeDragStarted = false;
+            return;
+        }
+
         var delta = position - _pressPosition;
         if (_geometry.Distance(Point.Empty, delta) <= 0.001)
             return;
