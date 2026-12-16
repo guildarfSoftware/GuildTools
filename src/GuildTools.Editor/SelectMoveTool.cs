@@ -14,6 +14,11 @@ public sealed class SelectMoveTool : ITool
     private WallEdge? _pendingSubdivideEdge;
     private SubdivideEdgeCommand? _subdivideCommand;
     private bool _edgeDragStarted;
+    private bool _isMarquee;
+    private WallNode? _selectedNode;
+    private MoveNodeCommand? _moveNodeCommand;
+    private Point _marqueeStart;
+    private Point _marqueeCurrent;
     private double _edgeHitThreshold = 12;
 
     public SelectMoveTool() : this(new GeometryService(), new WallGraphService()) { }
@@ -45,7 +50,30 @@ public sealed class SelectMoveTool : ITool
         _pendingSubdivideEdge = null;
         _subdivideCommand = null;
         _edgeDragStarted = false;
+        _isMarquee = false;
+        _selectedNode = null;
+        _moveNodeCommand = null;
         context.Selection.Clear();
+
+        foreach (var room in context.Map.Rooms)
+        {
+            var node = _wallGraph.HitTestNode(room.Boundary, position, 10);
+            if (node != null)
+            {
+                _selectedNode = node;
+                return;
+            }
+        }
+
+        foreach (var freeWall in context.Map.FreeWalls)
+        {
+            var node = _wallGraph.HitTestNode(freeWall.Graph, position, 10);
+            if (node != null)
+            {
+                _selectedNode = node;
+                return;
+            }
+        }
 
         foreach (var entity in context.Map.Entities)
         {
@@ -89,10 +117,34 @@ public sealed class SelectMoveTool : ITool
                 return;
             }
         }
+
+        _isMarquee = true;
+        _marqueeStart = position;
+        _marqueeCurrent = position;
     }
 
     public void OnPointerMoved(EditorContext context, Point position)
     {
+        if (_selectedNode != null)
+        {
+            if (_moveNodeCommand == null)
+            {
+                _moveNodeCommand = new MoveNodeCommand(_selectedNode, position);
+                context.History.Execute(_moveNodeCommand);
+            }
+            else
+            {
+                _moveNodeCommand.MoveTo(position);
+            }
+            return;
+        }
+
+        if (_isMarquee)
+        {
+            _marqueeCurrent = position;
+            return;
+        }
+
         if (_pendingSubdivideGraph == null || _pendingSubdivideEdge == null)
             return;
 
@@ -117,6 +169,21 @@ public sealed class SelectMoveTool : ITool
 
     public void OnPointerReleased(EditorContext context, Point position)
     {
+        if (_selectedNode != null)
+        {
+            _selectedNode = null;
+            _moveNodeCommand = null;
+            return;
+        }
+
+        if (_isMarquee)
+        {
+            _marqueeCurrent = position;
+            SelectMarquee(context);
+            _isMarquee = false;
+            return;
+        }
+
         if (_pendingSubdivideGraph != null)
         {
             _pendingSubdivideGraph = null;
@@ -140,5 +207,46 @@ public sealed class SelectMoveTool : ITool
             context.History.Execute(new MoveEntityCommand(_selectedEntity, delta));
             _selectedEntity = null;
         }
+    }
+
+    private void SelectMarquee(EditorContext context)
+    {
+        var bounds = Rect.FromPoints(_marqueeStart, _marqueeCurrent);
+        var roomIds = new List<string>();
+        var freeWallIds = new List<string>();
+        var entityIds = new List<string>();
+
+        foreach (var room in context.Map.Rooms)
+        {
+            var roomBounds = GetRoomBounds(room);
+            if (roomBounds.IntersectsWith(bounds))
+                roomIds.Add(room.Id);
+        }
+
+        foreach (var freeWall in context.Map.FreeWalls)
+        {
+            if (freeWall.Graph.Nodes.Any(node => bounds.Contains(node.Position)))
+                freeWallIds.Add(freeWall.Id);
+        }
+
+        foreach (var entity in context.Map.Entities)
+        {
+            if (bounds.Contains(entity.Position))
+                entityIds.Add(entity.Id);
+        }
+
+        context.Selection.SetRooms(roomIds);
+        context.Selection.SetFreeWalls(freeWallIds);
+        context.Selection.SetEntities(entityIds);
+    }
+
+    private static Rect GetRoomBounds(Room room)
+    {
+        if (room.Boundary.Nodes.Count == 0)
+            return Rect.Empty;
+
+        var xs = room.Boundary.Nodes.Select(node => node.Position.X).ToArray();
+        var ys = room.Boundary.Nodes.Select(node => node.Position.Y).ToArray();
+        return Rect.FromPoints(new Point(xs.Min(), ys.Min()), new Point(xs.Max(), ys.Max()));
     }
 }

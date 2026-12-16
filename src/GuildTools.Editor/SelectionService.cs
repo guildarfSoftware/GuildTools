@@ -31,6 +31,42 @@ public sealed class SelectionService
         _entityIds.Add(id);
     }
 
+    public void AddRoom(string id)
+    {
+        _roomIds.Add(id);
+    }
+
+    public void AddFreeWall(string id)
+    {
+        _freeWallIds.Add(id);
+    }
+
+    public void AddEntity(string id)
+    {
+        _entityIds.Add(id);
+    }
+
+    public void SetRooms(IEnumerable<string> ids)
+    {
+        _roomIds.Clear();
+        foreach (var id in ids)
+            _roomIds.Add(id);
+    }
+
+    public void SetFreeWalls(IEnumerable<string> ids)
+    {
+        _freeWallIds.Clear();
+        foreach (var id in ids)
+            _freeWallIds.Add(id);
+    }
+
+    public void SetEntities(IEnumerable<string> ids)
+    {
+        _entityIds.Clear();
+        foreach (var id in ids)
+            _entityIds.Add(id);
+    }
+
     public void Clear()
     {
         _roomIds.Clear();

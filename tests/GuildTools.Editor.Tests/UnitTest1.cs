@@ -33,6 +33,89 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectMoveTool_MovesRoomNodeWithUndoAndRedo()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-node",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(100, 0));
+        tool.OnPointerMoved(context, new Point(130, 20));
+        tool.OnPointerReleased(context, new Point(130, 20));
+
+        Assert.Equal(new Point(130, 20), room.Boundary.Nodes[1].Position);
+        Assert.True(context.History.Undo());
+        Assert.Equal(new Point(100, 0), room.Boundary.Nodes[1].Position);
+        Assert.True(context.History.Redo());
+        Assert.Equal(new Point(130, 20), room.Boundary.Nodes[1].Position);
+    }
+
+    [Fact]
+    public void SelectMoveTool_MarqueeSelectsObjectsInBounds()
+    {
+        var map = new Map();
+        map.Rooms.Add(new Room
+        {
+            Id = "room-inside",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(10, 10) },
+                    new WallNode { Id = "n2", Position = new Point(80, 10) },
+                    new WallNode { Id = "n3", Position = new Point(80, 80) },
+                    new WallNode { Id = "n4", Position = new Point(10, 80) }
+                }
+            }
+        });
+        map.Entities.Add(new Entity { Id = "entity-inside", Position = new Point(40, 40), Radius = 10 });
+        map.Entities.Add(new Entity { Id = "entity-outside", Position = new Point(200, 200), Radius = 10 });
+
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(0, 0));
+        tool.OnPointerMoved(context, new Point(120, 120));
+        tool.OnPointerReleased(context, new Point(120, 120));
+
+        Assert.Contains("room-inside", context.Selection.RoomIds);
+        Assert.Contains("entity-inside", context.Selection.EntityIds);
+        Assert.DoesNotContain("entity-outside", context.Selection.EntityIds);
+    }
+
+    [Fact]
+    public void SelectionService_SupportsMultipleSelectionSets()
+    {
+        var selection = new SelectionService();
+
+        selection.SetRooms(["room-1", "room-2"]);
+        selection.SetEntities(["entity-1"]);
+
+        Assert.Equal(2, selection.RoomIds.Count);
+        Assert.Contains("room-2", selection.RoomIds);
+        Assert.Single(selection.EntityIds);
+        Assert.False(selection.FreeWallIds.Any());
+
+        selection.Clear();
+        Assert.False(selection.HasSelection);
+    }
+
+    [Fact]
     public void CommandHistory_UndoAndRedo()
     {
         var history = new CommandHistory();

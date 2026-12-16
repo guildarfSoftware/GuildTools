@@ -73,12 +73,12 @@
 | Task | Detail |
 |---|---|
 | 3.1 | [Partial] Implement `ITool`, `ToolManager`, `EditorContext`, `EditorSession` |
-| 3.2 | [Partial] Implement `SelectMoveTool`; room/entity move and room/free-wall edge subdivision are present; node drag and live drag preview remain |
+| 3.2 | [Partial] Implement `SelectMoveTool`; room/entity move, wall edge subdivision, and node drag are present; live preview remains |
 | 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
 | 3.4 | [Partial] Implement `FreeWallTool` (snapped segment polyline and canvas preview are present; freehand mode remains) |
 | 3.5 | [Partial] Implement `EraserTool` (rooms/entities and undo are present; free walls remain) |
-| 3.6 | [Partial] Implement `SelectionService` single selection; marquee remains |
-| 3.7 | [Partial] Implement `CommandHistory`; generic history, `MoveRoomCommand`, and `MoveEntityCommand` are present; remaining commands remain |
+| 3.6 | [Partial] Implement `SelectionService` single/multi selection and marquee hit-testing; visual marquee remains |
+| 3.7 | [Partial] Implement `CommandHistory`; generic history plus room/entity/node move, room/entity/free-wall add/remove, and edge subdivision are present |
 | 3.8 | Implement **edge subdivision UX** in `SelectMoveTool` (hover edge → virtual handle → drag to split edge into two at a new node) |
 | 3.9 | Entity support (place, move, delete minimal tokens) |
 | 3.10 | Functional grid (snapping active in tools) + layers with visibility |
