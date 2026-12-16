@@ -43,6 +43,15 @@ public partial class MainViewModel : ViewModelBase
             }
         };
 
+        map.Entities.Add(new Entity
+        {
+            Id = "entity-demo",
+            Name = "Hero",
+            Position = new Point(300, 250),
+            Radius = 16,
+            FillColor = new Color(70, 180, 120, 255)
+        });
+
         map.Rooms.Add(new Room
         {
             Id = "room-demo",

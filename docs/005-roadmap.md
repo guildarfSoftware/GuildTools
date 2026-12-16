@@ -56,10 +56,10 @@
 |---|---|
 | 2.1 | [Partial] Implement `Camera` and `Viewport` (world ↔ screen conversion, cursor-centered zoom) |
 | 2.2 | [Partial] Implement `MapRenderer`; background, grid, and demo room are present; full layered composition remains |
-| 2.3 | Implement `RoomRenderer`, `FreeWallRenderer`, `EntityRenderer`, `GridRenderer` |
+| 2.3 | [Partial] Implement `RoomRenderer`, `FreeWallRenderer`, `EntityRenderer`, `GridRenderer`; room/free-wall/entity and grid drawing are present |
 | 2.4 | Implement pan (background drag) and zoom (mouse wheel) |
-| 2.5 | Implement `CullingService` (discard out-of-view objects) |
-| 2.6 | Implement `PngExporter` (PNG export with configurable resolution, full map) |
+| 2.5 | [Partial] Implement `CullingService` for rooms, free walls, and entities |
+| 2.6 | [Partial] Implement `PngExporter` for full-map PNG export; native UI export dialog is present |
 | 2.7 | Rendering tests (golden files or camera/transform logic tests) |
 
 **Exit criteria**: the canvas shows a test map, smooth zoom/pan, active culling, correct PNG export.

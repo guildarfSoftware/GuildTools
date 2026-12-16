@@ -451,6 +451,44 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void PlaceEntityTool_AddsEntityAndSupportsUndo()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings { SnappingEnabled = false }
+        };
+        var context = new EditorContext(map);
+
+        new PlaceEntityTool().OnPointerPressed(context, new Point(75, 90));
+
+        var entity = Assert.Single(map.Entities);
+        Assert.Equal(new Point(75, 90), entity.Position);
+
+        Assert.True(context.History.Undo());
+        Assert.Empty(map.Entities);
+    }
+
+    [Fact]
+    public void PlaceEntityTool_SnapsEntityPosition()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings
+            {
+                SnappingEnabled = true,
+                CellSizeFeet = 5,
+                PixelsPerFoot = 20
+            }
+        };
+        var context = new EditorContext(map);
+
+        new PlaceEntityTool().OnPointerPressed(context, new Point(188, 212));
+
+        var entity = Assert.Single(map.Entities);
+        Assert.Equal(new Point(200, 200), entity.Position);
+    }
+
+    [Fact]
     public void EditorSession_MarksDirtyAndSaved()
     {
         var session = new EditorSession(new Map());

@@ -79,6 +79,7 @@ public sealed class MapCanvas : Control
                 _session.Tools.Register(new DrawRoomTool());
                 _session.Tools.Register(new EraserTool());
                 _session.Tools.Register(new FreeWallTool());
+                _session.Tools.Register(new PlaceEntityTool());
                 _session.Tools.Activate("select");
                 ActiveToolName = "Select";
             }
@@ -383,6 +384,13 @@ public sealed class MapCanvas : Control
             _session.Tools.Activate("freewall");
             _edgeHandleWorld = null;
             ActiveToolName = "Free Wall";
+            e.Handled = true;
+        }
+        else if (e.Key == Key.T)
+        {
+            _session.Tools.Activate("entity");
+            _edgeHandleWorld = null;
+            ActiveToolName = "Entity";
             e.Handled = true;
         }
         else if (e.Key == Key.E)

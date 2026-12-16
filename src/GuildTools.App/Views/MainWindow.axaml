@@ -23,6 +23,8 @@
                 <Button Content="R - Room" Click="OnRoomToolClick" />
                 <Button Content="E - Eraser" Click="OnEraserToolClick" />
                 <Button Content="P - Free Wall" Click="OnFreeWallToolClick" />
+                <Button Content="T - Entity" Click="OnEntityToolClick" />
+                <Button Content="Export PNG" Click="OnExportPngClick" />
                 <TextBlock Text="{Binding ActiveToolName, ElementName=MapCanvas}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
 

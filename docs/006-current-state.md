@@ -52,10 +52,10 @@ The last verified state is:
 
 ### Rendering
 
-- Free-wall and entity renderers.
-- Per-type renderer separation for rooms, walls, entities, and overlays.
-- Object culling.
-- PNG export.
+- Free-wall and entity rendering are implemented.
+- Per-type renderer separation includes rooms, free walls, entities, and grid.
+- Culling is implemented for rooms, free walls, and entities.
+- PNG export is implemented; remaining work is viewport-only export and UI workflow hardening.
 - Rendering tests beyond the placeholder project.
 
 ### Editor
