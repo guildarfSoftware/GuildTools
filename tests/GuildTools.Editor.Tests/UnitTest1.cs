@@ -1,10 +1,132 @@
-﻿namespace GuildTools.Editor.Tests;
+﻿using GuildTools.Core.Models;
 
-public class UnitTest1
+namespace GuildTools.Editor.Tests;
+
+public class EditorFoundationTests
 {
     [Fact]
-    public void Test1()
+    public void ToolManager_ActivatesRegisteredTool()
     {
+        var tool = new TestTool("select");
+        var manager = new ToolManager();
+        manager.Register(tool);
 
+        Assert.True(manager.Activate("select"));
+        Assert.Same(tool, manager.ActiveTool);
+    }
+
+    [Fact]
+    public void SelectionService_UsesSingleSelection()
+    {
+        var selection = new SelectionService();
+
+        selection.SelectRoom("room-1");
+        selection.SelectEntity("entity-1");
+
+        Assert.DoesNotContain("room-1", selection.RoomIds);
+        Assert.Contains("entity-1", selection.EntityIds);
+        Assert.True(selection.HasSelection);
+
+        selection.Clear();
+        Assert.False(selection.HasSelection);
+    }
+
+    [Fact]
+    public void CommandHistory_UndoAndRedo()
+    {
+        var history = new CommandHistory();
+        var value = 0;
+        history.Execute(new TestCommand(
+            () => value = 42,
+            () => value = 0));
+
+        Assert.Equal(42, value);
+        Assert.True(history.Undo());
+        Assert.Equal(0, value);
+        Assert.True(history.Redo());
+        Assert.Equal(42, value);
+    }
+
+    [Fact]
+    public void SelectMoveTool_MovesRoomAndSupportsUndo()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-1",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(50, 50));
+        tool.OnPointerReleased(context, new Point(80, 70));
+
+        Assert.Contains(room.Id, context.Selection.RoomIds);
+        Assert.Equal(new Point(30, 20), room.Boundary.Nodes[0].Position);
+        Assert.True(context.History.Undo());
+        Assert.Equal(new Point(0, 0), room.Boundary.Nodes[0].Position);
+    }
+
+    [Fact]
+    public void SelectMoveTool_MovesEntityAndSupportsRedo()
+    {
+        var map = new Map();
+        var entity = new Entity
+        {
+            Id = "entity-1",
+            Position = new Point(100, 100),
+            Radius = 20
+        };
+        map.Entities.Add(entity);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(100, 100));
+        tool.OnPointerReleased(context, new Point(130, 145));
+
+        Assert.Contains(entity.Id, context.Selection.EntityIds);
+        Assert.Equal(new Point(130, 145), entity.Position);
+        Assert.True(context.History.Undo());
+        Assert.Equal(new Point(100, 100), entity.Position);
+        Assert.True(context.History.Redo());
+        Assert.Equal(new Point(130, 145), entity.Position);
+    }
+
+    [Fact]
+    public void EditorSession_MarksDirtyAndSaved()
+    {
+        var session = new EditorSession(new Map());
+
+        session.MarkDirty();
+        Assert.True(session.IsDirty);
+
+        session.MarkSaved();
+        Assert.False(session.IsDirty);
+    }
+
+    private sealed class TestTool(string id) : ITool
+    {
+        public string Id { get; } = id;
+
+        public void OnPointerPressed(EditorContext context, Point position) { }
+        public void OnPointerMoved(EditorContext context, Point position) { }
+        public void OnPointerReleased(EditorContext context, Point position) { }
+    }
+
+    private sealed class TestCommand(Action execute, Action undo) : IEditorCommand
+    {
+        public void Execute() => execute();
+        public void Undo() => undo();
     }
 }

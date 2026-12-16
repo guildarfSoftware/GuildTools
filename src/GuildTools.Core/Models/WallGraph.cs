@@ -9,7 +9,7 @@ public sealed class WallGraph
 public sealed class WallNode
 {
     public string Id { get; init; } = string.Empty;
-    public Point Position { get; init; }
+    public Point Position { get; set; }
 }
 
 public sealed class WallEdge

@@ -60,8 +60,11 @@ The last verified state is:
 
 ### Editor
 
-- Canvas host and input handling.
-- Select/move tool.
+- `ITool`, `ToolManager`, `EditorContext`, `EditorSession`, `SelectionService`, and `CommandHistory` foundation.
+- `SelectMoveTool` for room/entity selection and release-move.
+- `MoveRoomCommand` and `MoveEntityCommand` with undo/redo.
+- Room/entity canvas integration remains pending.
+- Wall/node hit-testing and virtual edge handles remain pending.
 - Room drawing tool.
 - Free-wall tool.
 - Eraser.
