@@ -8,8 +8,11 @@ using GuildTools.Core.Models;
 using GuildTools.Editor;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
 using GuildTools.Rendering;
 using GuildTools.Core.Services;
+using GuildTools.App.ViewModels;
 using SkiaSharp;
 using CorePoint = GuildTools.Core.Models.Point;
 using AvaloniaRect = Avalonia.Rect;
@@ -74,6 +77,11 @@ public sealed class MapCanvas : Control
         {
             if (change.NewValue is Map map)
             {
+                map.Grid.PropertyChanged += OnLayerPropertyChanged;
+
+                foreach (var layer in map.Layers)
+                    layer.PropertyChanged += OnLayerPropertyChanged;
+
                 _session = new EditorSession(map);
                 _session.Tools.Register(new SelectMoveTool());
                 _session.Tools.Register(new DrawRoomTool());
@@ -89,6 +97,11 @@ public sealed class MapCanvas : Control
         {
             InvalidateVisual();
         }
+    }
+
+    private void OnLayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        InvalidateVisual();
     }
 
     public override void Render(DrawingContext context)
@@ -224,6 +237,19 @@ public sealed class MapCanvas : Control
                 selectTool.SetEdgeHitThreshold(12 / _camera.Zoom);
 
             _session.Tools.ActiveTool?.OnPointerPressed(_session.Context, worldPosition);
+
+            if (DataContext is MainViewModel viewModel)
+            {
+                var selectedRoomId = _session.Context.Selection.RoomIds.FirstOrDefault();
+                var selectedEntityId = _session.Context.Selection.EntityIds.FirstOrDefault();
+
+                if (selectedRoomId != null)
+                    viewModel.SelectRoom(_session.Context.Map.Rooms.FirstOrDefault(room => room.Id == selectedRoomId));
+                else if (selectedEntityId != null)
+                    viewModel.SelectEntity(_session.Context.Map.Entities.FirstOrDefault(entity => entity.Id == selectedEntityId));
+                else
+                    viewModel.ClearSelection();
+            }
 
             if (_session.Tools.ActiveTool?.Id == "room")
             {

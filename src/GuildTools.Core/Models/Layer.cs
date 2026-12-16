@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace GuildTools.Core.Models;
 
 public enum LayerType
@@ -9,9 +12,40 @@ public enum LayerType
     Overlays
 }
 
-public sealed class Layer
+public sealed class Layer : INotifyPropertyChanged
 {
     public LayerType Type { get; init; }
-    public bool IsVisible { get; init; } = true;
-    public bool IsLocked { get; init; } = false;
+
+    private bool isVisible = true;
+    public bool IsVisible
+    {
+        get => isVisible;
+        set
+        {
+            if (isVisible == value)
+                return;
+            isVisible = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool isLocked;
+    public bool IsLocked
+    {
+        get => isLocked;
+        set
+        {
+            if (isLocked == value)
+                return;
+            isLocked = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
 }

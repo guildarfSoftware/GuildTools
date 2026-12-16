@@ -69,6 +69,44 @@ public partial class MainViewModel : ViewModelBase
         IsDirty = false;
     }
 
+    private Room? selectedRoom;
+    public Room? SelectedRoom
+    {
+        get => selectedRoom;
+        private set
+        {
+            if (SetProperty(ref selectedRoom, value))
+                OnPropertyChanged(nameof(SelectedRoomName));
+        }
+    }
+
+    private Entity? selectedEntity;
+    public Entity? SelectedEntity
+    {
+        get => selectedEntity;
+        private set => SetProperty(ref selectedEntity, value);
+    }
+
+    public string SelectedRoomName => selectedRoom?.Name ?? string.Empty;
+
+    public void SelectRoom(Room? room)
+    {
+        SelectedRoom = room;
+        SelectedEntity = null;
+    }
+
+    public void SelectEntity(Entity? entity)
+    {
+        SelectedEntity = entity;
+        SelectedRoom = null;
+    }
+
+    public void ClearSelection()
+    {
+        SelectedRoom = null;
+        SelectedEntity = null;
+    }
+
     public void MarkDirty()
     {
         IsDirty = true;

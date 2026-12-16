@@ -13,9 +13,13 @@ public sealed class MapRenderer
 
         _gridRenderer.Render(canvas, viewport, map.Grid);
 
-        foreach (var room in map.Rooms)
+        var roomLayer = map.Layers.FirstOrDefault(layer => layer.Type == LayerType.Rooms);
+        if (roomLayer?.IsVisible != false)
         {
-            RenderRoom(canvas, room, viewport);
+            foreach (var room in map.Rooms)
+            {
+                RenderRoom(canvas, room, viewport);
+            }
         }
     }
 

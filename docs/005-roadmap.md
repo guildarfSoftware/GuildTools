@@ -95,8 +95,8 @@
 |---|---|
 | 4.1 | Integrate `CanvasHost` (Avalonia host → SkiaSharp renderer) |
 | 4.2 | Implement tool panel (Select, Room, Free wall, Eraser) with shortcuts |
-| 4.3 | Implement layers panel (visibility/lock per type) |
-| 4.4 | Implement properties panel for the selected item (name, color, size...) |
+| 4.3 | [Partial] Implement layers panel (fixed type visibility/lock; user-defined layers remain) |
+| 4.4 | [Partial] Implement properties panel (map/grid and selected room/entity name/basic values) |
 | 4.5 | [Partial] Menus/buttons: New, Open, Save, Save As; native dialogs are present; close confirmation remains |
 | 4.6 | Status bar (cursor position, zoom, grid unit) |
 | 4.7 | Complete ES/EN i18n applied to the full UI |

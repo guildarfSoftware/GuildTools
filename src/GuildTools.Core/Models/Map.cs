@@ -6,7 +6,7 @@ namespace GuildTools.Core.Models;
 public sealed class Map
 {
     public string Id { get; init; } = Guid.NewGuid().ToString();
-    public string Name { get; init; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
     public GridSettings Grid { get; init; } = new();

@@ -44,6 +44,37 @@
             </ComboBox>
         </DockPanel>
 
+        <Border DockPanel.Dock="Right" Width="220" BorderBrush="#3A3F46" BorderThickness="1,0,0,0">
+            <DockPanel Margin="12">
+                <TextBlock DockPanel.Dock="Top" Text="Layers" FontSize="16" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="6">
+                    <TextBlock Text="Properties" FontSize="16" />
+                    <TextBlock Text="Map name" />
+                    <TextBox Text="{Binding Map.Name, Mode=TwoWay}" />
+                    <CheckBox Content="Grid visible" IsChecked="{Binding Map.Grid.IsEnabled, Mode=TwoWay}" />
+                    <CheckBox Content="Grid snapping" IsChecked="{Binding Map.Grid.SnappingEnabled, Mode=TwoWay}" />
+                    <TextBlock Text="Selected room" Margin="0,8,0,0" />
+                    <TextBox Text="{Binding SelectedRoom.Name, Mode=TwoWay}" />
+                    <TextBlock Text="Wall thickness" />
+                    <TextBox Text="{Binding SelectedRoom.WallThickness, Mode=TwoWay}" />
+                    <TextBlock Text="Selected entity" Margin="0,8,0,0" />
+                    <TextBox Text="{Binding SelectedEntity.Name, Mode=TwoWay}" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Map.Layers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsVisible}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center" Margin="6,0" />
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsLocked}" ToolTip.Tip="Locked" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
         <views:MapCanvas x:Name="MapCanvas" Map="{Binding Map}" />
     </DockPanel>
 

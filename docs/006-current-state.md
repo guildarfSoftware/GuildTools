@@ -48,6 +48,8 @@ The last verified state is:
 - The window title and greeting are localized.
 - New/Open/Save/Save As actions use native file dialogs and `MapFileService`.
 - Persistence shortcuts support Ctrl+N, Ctrl+O, Ctrl+S, and Ctrl+Shift+S.
+- Status bar and unsaved-close confirmation are implemented.
+- Right-side fixed-layer visibility/lock panel and basic properties panel are present.
 - The language selector updates the current culture.
 
 ## Not implemented
