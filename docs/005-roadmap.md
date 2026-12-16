@@ -48,12 +48,14 @@
 
 ## Phase 2 — Rendering (Rendering)
 
+**Status: first slice implemented.** Camera/viewport transforms, a SkiaSharp MapRenderer, grid rendering, and an Avalonia canvas host with pan/zoom demo are present.
+
 **Goal**: draw the map with SkiaSharp with smooth zoom/pan.
 
 | Task | Detail |
 |---|---|
-| 2.1 | Implement `Camera` and `Viewport` (world ↔ screen conversion, cursor-centered zoom) |
-| 2.2 | Implement `MapRenderer` with layered composition (z-order from section 6.1) |
+| 2.1 | [Partial] Implement `Camera` and `Viewport` (world ↔ screen conversion, cursor-centered zoom) |
+| 2.2 | [Partial] Implement `MapRenderer`; background, grid, and demo room are present; full layered composition remains |
 | 2.3 | Implement `RoomRenderer`, `FreeWallRenderer`, `EntityRenderer`, `GridRenderer` |
 | 2.4 | Implement pan (background drag) and zoom (mouse wheel) |
 | 2.5 | Implement `CullingService` (discard out-of-view objects) |

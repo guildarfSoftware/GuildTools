@@ -4,13 +4,15 @@
 
 ## Summary
 
-GuildTools is currently a working .NET/Avalonia shell with a substantial domain Core implementation. It is not yet a map editor: no map canvas, SkiaSharp rendering, editor tools, or visual map editing are implemented.
+GuildTools is currently a working .NET/Avalonia shell with a substantial domain Core implementation and a first SkiaSharp map canvas. It is not yet a complete map editor: visual map editing tools and full editor workflows remain pending.
 
 The last verified state is:
 
 - The `GuildTools.App` project builds and starts.
 - The Avalonia main window opens.
 - Spanish/English language selection works.
+- A SkiaSharp-backed demo map canvas opens and shows a grid plus a sample room.
+- Left-drag pans and mouse wheel zooms the demo viewport.
 - Core projects and test projects compile individually.
 - Core tests, Editor tests, and Rendering tests pass.
 - The complete solution build currently has an MSBuild/VS Code C# DevKit environment issue, while individual projects build successfully.
@@ -50,10 +52,8 @@ The last verified state is:
 
 ### Rendering
 
-- Camera and viewport coordinate conversion.
-- Pan and cursor-centered zoom.
-- SkiaSharp map renderer.
-- Room, wall, entity, and grid renderers.
+- Free-wall and entity renderers.
+- Per-type renderer separation for rooms, walls, entities, and overlays.
 - Object culling.
 - PNG export.
 - Rendering tests beyond the placeholder project.
@@ -75,7 +75,7 @@ The last verified state is:
 ### UI
 
 - Toolbar and properties panel.
-- Map canvas in the main window.
+- Full map editor layout and layers panel.
 - Save/open/export menus.
 - Status bar.
 - Unsaved-change confirmation.
@@ -98,14 +98,13 @@ The last verified state is:
 
 ## Recommended next task
 
-Complete Phase 2 first:
+Continue Phase 2 before editor tools:
 
-1. Add a camera/viewport implementation in `GuildTools.Rendering`.
-2. Add a minimal SkiaSharp renderer.
-3. Add an Avalonia canvas host.
-4. Render a known test map on the application window.
-5. Implement pan and zoom.
-6. Add focused rendering tests.
+1. Add free-wall and entity renderers.
+2. Improve grid rendering and zoom thresholds.
+3. Add culling for large maps.
+4. Add PNG export using the verified renderer.
+5. Add focused integration and golden rendering tests.
 
 Do not begin editor tools or UI panels until the map can be rendered and the camera transforms are independently verified.
 
