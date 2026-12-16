@@ -104,6 +104,53 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void DrawRoomTool_CreatesClosedRoomAndSupportsUndo()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings
+            {
+                SnappingEnabled = false
+            }
+        };
+        var context = new EditorContext(map);
+        var tool = new DrawRoomTool();
+
+        tool.OnPointerPressed(context, new Point(10, 20));
+        tool.OnPointerReleased(context, new Point(110, 120));
+
+        Assert.Single(map.Rooms);
+        Assert.Equal(4, map.Rooms[0].Boundary.Nodes.Count);
+        Assert.Equal(4, map.Rooms[0].Boundary.Edges.Count);
+
+        Assert.True(context.History.Undo());
+        Assert.Empty(map.Rooms);
+    }
+
+    [Fact]
+    public void DrawRoomTool_SnapsRectangleToGrid()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings
+            {
+                SnappingEnabled = true,
+                CellSizeFeet = 5,
+                PixelsPerFoot = 20
+            }
+        };
+        var context = new EditorContext(map);
+        var tool = new DrawRoomTool();
+
+        tool.OnPointerPressed(context, new Point(12, 18));
+        tool.OnPointerReleased(context, new Point(188, 212));
+
+        var room = Assert.Single(map.Rooms);
+        Assert.Equal(new Point(0, 0), room.Boundary.Nodes[0].Position);
+        Assert.Equal(new Point(200, 200), room.Boundary.Nodes[2].Position);
+    }
+
+    [Fact]
     public void EditorSession_MarksDirtyAndSaved()
     {
         var session = new EditorSession(new Map());

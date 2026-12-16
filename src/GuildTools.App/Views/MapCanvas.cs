@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using GuildTools.Core.Models;
+using GuildTools.Editor;
 using System;
 using GuildTools.Rendering;
 using SkiaSharp;
@@ -20,8 +21,14 @@ public sealed class MapCanvas : Control
 
     private readonly Camera _camera = new(CorePoint.Empty, 1.0);
     private readonly MapRenderer _renderer = new();
+    private EditorSession? _session;
     private CorePoint _lastPointerPosition;
     private bool _isPanning;
+
+    public MapCanvas()
+    {
+        Focusable = true;
+    }
 
     public Map? Map
     {
@@ -33,8 +40,22 @@ public sealed class MapCanvas : Control
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == BoundsProperty || change.Property == MapProperty)
+        if (change.Property == MapProperty)
+        {
+            if (change.NewValue is Map map)
+            {
+                _session = new EditorSession(map);
+                _session.Tools.Register(new SelectMoveTool());
+                _session.Tools.Register(new DrawRoomTool());
+                _session.Tools.Activate("select");
+            }
+
             InvalidateVisual();
+        }
+        else if (change.Property == BoundsProperty)
+        {
+            InvalidateVisual();
+        }
     }
 
     public override void Render(DrawingContext context)
@@ -64,11 +85,25 @@ public sealed class MapCanvas : Control
     {
         base.OnPointerPressed(e);
 
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        Focus();
+
+        var pointerPosition = e.GetPosition(this);
+        var screenPosition = new CorePoint(pointerPosition.X, pointerPosition.Y);
+
+        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
         {
             _isPanning = true;
-            _lastPointerPosition = new CorePoint(e.GetPosition(this).X, e.GetPosition(this).Y);
+            _lastPointerPosition = screenPosition;
             e.Pointer.Capture(this);
+            return;
+        }
+
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && _session != null)
+        {
+            var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+            _session.Tools.ActiveTool?.OnPointerPressed(_session.Context, viewport.ScreenToWorld(screenPosition));
+            e.Pointer.Capture(this);
+            InvalidateVisual();
         }
     }
 
@@ -91,8 +126,52 @@ public sealed class MapCanvas : Control
     {
         base.OnPointerReleased(e);
 
-        _isPanning = false;
+        if (_isPanning)
+        {
+            _isPanning = false;
+        }
+        else if (_session != null)
+        {
+            var position = e.GetPosition(this);
+            var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+            _session.Tools.ActiveTool?.OnPointerReleased(
+                _session.Context,
+                viewport.ScreenToWorld(new CorePoint(position.X, position.Y)));
+            InvalidateVisual();
+        }
+
         e.Pointer.Capture(null);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (_session == null)
+            return;
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Z)
+        {
+            _session.Context.History.Undo();
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Y)
+        {
+            _session.Context.History.Redo();
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.V)
+        {
+            _session.Tools.Activate("select");
+            e.Handled = true;
+        }
+        else if (e.Key == Key.R)
+        {
+            _session.Tools.Activate("room");
+            e.Handled = true;
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)

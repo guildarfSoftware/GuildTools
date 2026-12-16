@@ -74,7 +74,7 @@
 |---|---|
 | 3.1 | [Partial] Implement `ITool`, `ToolManager`, `EditorContext`, `EditorSession` |
 | 3.2 | [Partial] Implement `SelectMoveTool`; room/entity click and release-move are present; wall/node hit-testing and live drag preview remain |
-| 3.3 | Implement `DrawRoomTool` (draw closed boundary; rectangle is a quick-draw special case, optional snapping) |
+| 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
 | 3.4 | Implement `FreeWallTool` (polyline mode with clicks + freehand mode) |
 | 3.5 | Implement `EraserTool` (delete item under cursor) |
 | 3.6 | [Partial] Implement `SelectionService` single selection; marquee remains |

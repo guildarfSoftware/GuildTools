@@ -62,8 +62,10 @@ The last verified state is:
 
 - `ITool`, `ToolManager`, `EditorContext`, `EditorSession`, `SelectionService`, and `CommandHistory` foundation.
 - `SelectMoveTool` for room/entity selection and release-move.
-- `MoveRoomCommand` and `MoveEntityCommand` with undo/redo.
-- Room/entity canvas integration remains pending.
+- `MoveRoomCommand`, `MoveEntityCommand`, and `AddRoomCommand` with undo/redo.
+- `DrawRoomTool` creates snapped or free rectangular rooms.
+- Avalonia canvas integrates Select/Room tools with `V`, `R`, `Ctrl+Z`, and `Ctrl+Y` shortcuts.
+- Room/entity canvas integration remains partially complete; live drag preview is pending.
 - Wall/node hit-testing and virtual edge handles remain pending.
 - Room drawing tool.
 - Free-wall tool.
