@@ -6,15 +6,20 @@ namespace GuildTools.Editor;
 public sealed class SelectMoveTool : ITool
 {
     private readonly IGeometryService _geometry;
+    private readonly IWallGraphService _wallGraph;
     private Point _pressPosition;
     private Room? _selectedRoom;
     private Entity? _selectedEntity;
 
-    public SelectMoveTool() : this(new GeometryService()) { }
+    public SelectMoveTool() : this(new GeometryService(), new WallGraphService()) { }
 
     public SelectMoveTool(IGeometryService geometry)
+        : this(geometry, new WallGraphService()) { }
+
+    public SelectMoveTool(IGeometryService geometry, IWallGraphService wallGraph)
     {
         _geometry = geometry;
+        _wallGraph = wallGraph;
     }
 
     public string Id => "select";
@@ -38,11 +43,31 @@ public sealed class SelectMoveTool : ITool
 
         foreach (var room in context.Map.Rooms)
         {
+            var edge = _wallGraph.HitTestEdge(room.Boundary, position, 12);
+            if (edge != null)
+            {
+                context.History.Execute(new SubdivideEdgeCommand(room.Boundary, edge.Id, position));
+                return;
+            }
+        }
+
+        foreach (var room in context.Map.Rooms)
+        {
             var vertices = room.Boundary.Nodes.Select(node => node.Position).ToArray();
             if (_geometry.PointInPolygon(position, vertices))
             {
                 _selectedRoom = room;
                 context.Selection.SelectRoom(room.Id);
+                return;
+            }
+        }
+
+        foreach (var freeWall in context.Map.FreeWalls)
+        {
+            var edge = _wallGraph.HitTestEdge(freeWall.Graph, position, 12);
+            if (edge != null)
+            {
+                context.History.Execute(new SubdivideEdgeCommand(freeWall.Graph, edge.Id, position));
                 return;
             }
         }

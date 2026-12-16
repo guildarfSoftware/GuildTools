@@ -62,7 +62,7 @@ The last verified state is:
 
 - `ITool`, `ToolManager`, `EditorContext`, `EditorSession`, `SelectionService`, and `CommandHistory` foundation.
 - `SelectMoveTool` for room/entity selection and release-move.
-- `MoveRoomCommand`, `MoveEntityCommand`, and `AddRoomCommand` with undo/redo.
+- `MoveRoomCommand`, `MoveEntityCommand`, `AddRoomCommand`, `RemoveRoomCommand`, `RemoveEntityCommand`, and `SubdivideEdgeCommand` with undo/redo.
 - `DrawRoomTool` creates snapped or free rectangular rooms.
 - `EraserTool` removes rooms/entities and supports undo.
 - Avalonia canvas integrates Select, Room, and Eraser tools with `V`, `R`, `E`, `Ctrl+Z`, and `Ctrl+Y` shortcuts.

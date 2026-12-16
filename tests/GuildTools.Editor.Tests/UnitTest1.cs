@@ -199,6 +199,71 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectMoveTool_SubdividesRoomEdge()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-edge",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "e1", StartNodeId = "n1", EndNodeId = "n2" },
+                    new WallEdge { Id = "e2", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "e3", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "e4", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+
+        new SelectMoveTool().OnPointerPressed(context, new Point(50, 0));
+
+        Assert.Equal(5, room.Boundary.Nodes.Count);
+        Assert.Equal(5, room.Boundary.Edges.Count);
+        Assert.True(context.History.Undo());
+    }
+
+    [Fact]
+    public void SubdivideEdgeCommand_SplitsEdgeAndUndoRestoresGraph()
+    {
+        var graph = new WallGraph
+        {
+            Nodes =
+            {
+                new WallNode { Id = "n1", Position = new Point(0, 0) },
+                new WallNode { Id = "n2", Position = new Point(100, 0) }
+            },
+            Edges =
+            {
+                new WallEdge { Id = "e1", StartNodeId = "n1", EndNodeId = "n2" }
+            }
+        };
+        var history = new CommandHistory();
+        history.Execute(new SubdivideEdgeCommand(graph, "e1", new Point(50, 0)));
+
+        Assert.Equal(3, graph.Nodes.Count);
+        Assert.Equal(2, graph.Edges.Count);
+
+        Assert.True(history.Undo());
+        Assert.Equal(2, graph.Nodes.Count);
+        Assert.Single(graph.Edges);
+
+        Assert.True(history.Redo());
+        Assert.Equal(3, graph.Nodes.Count);
+        Assert.Equal(2, graph.Edges.Count);
+    }
+
+    [Fact]
     public void EditorSession_MarksDirtyAndSaved()
     {
         var session = new EditorSession(new Map());
