@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using GuildTools.Rendering;
 using GuildTools.Core.Services;
+using GuildTools.App.ViewModels;
 using SkiaSharp;
 using CorePoint = GuildTools.Core.Models.Point;
 using AvaloniaRect = Avalonia.Rect;
@@ -23,6 +24,12 @@ public sealed class MapCanvas : Control
 
     public static readonly StyledProperty<string> ActiveToolNameProperty =
         AvaloniaProperty.Register<MapCanvas, string>(nameof(ActiveToolName), "Select");
+
+    public static readonly StyledProperty<string> CursorPositionProperty =
+        AvaloniaProperty.Register<MapCanvas, string>(nameof(CursorPosition), "X: 0  Y: 0");
+
+    public static readonly StyledProperty<string> ZoomTextProperty =
+        AvaloniaProperty.Register<MapCanvas, string>(nameof(ZoomText), "Zoom: 100%");
 
     private readonly Camera _camera = new(CorePoint.Empty, 1.0);
     private readonly MapRenderer _renderer = new();
@@ -58,6 +65,18 @@ public sealed class MapCanvas : Control
             ActiveToolName = toolId == "room" ? "Room" : toolId == "eraser" ? "Eraser" : "Select";
             InvalidateVisual();
         }
+    }
+
+    public string CursorPosition
+    {
+        get => GetValue(CursorPositionProperty);
+        private set => SetValue(CursorPositionProperty, value);
+    }
+
+    public string ZoomText
+    {
+        get => GetValue(ZoomTextProperty);
+        private set => SetValue(ZoomTextProperty, value);
     }
 
     public Map? Map
@@ -244,6 +263,14 @@ public sealed class MapCanvas : Control
 
         var position = e.GetPosition(this);
 
+        if (_session != null)
+        {
+            var statusViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+            var worldPosition = statusViewport.ScreenToWorld(new CorePoint(position.X, position.Y));
+            CursorPosition = $"X: {worldPosition.X:0.0}  Y: {worldPosition.Y:0.0}";
+            ZoomText = $"Zoom: {_camera.Zoom * 100:0}%";
+        }
+
         if (_isDrawingRoom && _session != null)
         {
             var moveViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
@@ -331,6 +358,10 @@ public sealed class MapCanvas : Control
             _session.Tools.ActiveTool?.OnPointerReleased(
                 _session.Context,
                 viewport.ScreenToWorld(new CorePoint(position.X, position.Y)));
+
+            if (DataContext is MainViewModel viewModel)
+                viewModel.MarkDirty();
+
             InvalidateVisual();
         }
 
@@ -404,6 +435,7 @@ public sealed class MapCanvas : Control
         var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
         var zoom = Math.Clamp(_camera.Zoom * factor, 0.1, 8.0);
         viewport.ZoomAt(screen, zoom);
+        ZoomText = $"Zoom: {_camera.Zoom * 100:0}%";
         InvalidateVisual();
     }
 }

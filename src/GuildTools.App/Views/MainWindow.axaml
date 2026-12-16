@@ -45,6 +45,10 @@
         </DockPanel>
 
         <views:MapCanvas x:Name="MapCanvas" Map="{Binding Map}" />
+        <DockPanel DockPanel.Dock="Bottom" Height="28" Margin="8,4">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding CursorPosition, ElementName=MapCanvas}" />
+            <TextBlock DockPanel.Dock="Right" Text="{Binding ZoomText, ElementName=MapCanvas}" />
+        </DockPanel>
     </DockPanel>
 
 </Window>

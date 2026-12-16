@@ -11,9 +11,48 @@ namespace GuildTools.App.Views;
 
 public partial class MainWindow : Window
 {
+    private bool allowClose;
+
     public MainWindow()
     {
         InitializeComponent();
+        Closing += OnClosing;
+    }
+
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (allowClose)
+            return;
+
+        if (DataContext is not MainViewModel viewModel || !viewModel.IsDirty)
+            return;
+
+        e.Cancel = true;
+        var result = await new UnsavedChangesDialog().ShowDialog<UnsavedChangesResult>(this);
+
+        if (result == UnsavedChangesResult.Cancel)
+            return;
+
+        if (result == UnsavedChangesResult.Discard)
+        {
+            allowClose = true;
+            Close();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(viewModel.CurrentFilePath))
+        {
+            if (!await SaveAsAsync(viewModel))
+                return;
+        }
+        else
+        {
+            await new MapFileService().SaveAsync(viewModel.Map, viewModel.CurrentFilePath);
+            viewModel.MarkSaved(viewModel.CurrentFilePath);
+        }
+
+        allowClose = true;
+        Close();
     }
 
     protected override async void OnKeyDown(KeyEventArgs e)
@@ -94,7 +133,7 @@ public partial class MainWindow : Window
             await SaveAsAsync(viewModel);
     }
 
-    private async Task SaveAsAsync(MainViewModel viewModel)
+    private async Task<bool> SaveAsAsync(MainViewModel viewModel)
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
@@ -108,10 +147,11 @@ public partial class MainWindow : Window
         });
 
         if (file == null)
-            return;
+            return false;
 
         await new MapFileService().SaveAsync(viewModel.Map, file.Path.LocalPath);
         viewModel.MarkSaved(file.Path.LocalPath);
+        return true;
     }
 
     private void OnSelectToolClick(object? sender, RoutedEventArgs e)

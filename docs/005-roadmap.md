@@ -98,9 +98,9 @@
 | 4.3 | Implement layers panel (visibility/lock per type) |
 | 4.4 | Implement properties panel for the selected item (name, color, size...) |
 | 4.5 | [Partial] Menus/buttons: New, Open, Save, Save As; native dialogs are present; close confirmation remains |
-| 4.6 | Status bar (cursor position, zoom, grid unit) |
+| 4.6 | [Partial] Status bar (cursor position and zoom; grid-unit text remains) |
 | 4.7 | Complete ES/EN i18n applied to the full UI |
-| 4.8 | Unsaved-changes confirmation dialog on close |
+| 4.8 | [Partial] Unsaved-changes confirmation dialog on close |
 | 4.9 | Persistent app settings (language, last directory, render preferences) |
 
 **Exit criteria**: a GM can use the app end-to-end without touching code.
