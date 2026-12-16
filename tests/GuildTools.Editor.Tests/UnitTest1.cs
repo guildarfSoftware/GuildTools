@@ -151,6 +151,54 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void EraserTool_RemovesRoomAndUndoRestoresIt()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-eraser",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+
+        new EraserTool().OnPointerPressed(context, new Point(50, 50));
+
+        Assert.Empty(map.Rooms);
+        Assert.True(context.History.Undo());
+        Assert.Contains(room, map.Rooms);
+    }
+
+    [Fact]
+    public void EraserTool_RemovesEntityAndUndoRestoresIt()
+    {
+        var map = new Map();
+        var entity = new Entity
+        {
+            Id = "entity-eraser",
+            Position = new Point(40, 40),
+            Radius = 10
+        };
+        map.Entities.Add(entity);
+        var context = new EditorContext(map);
+
+        new EraserTool().OnPointerPressed(context, new Point(40, 40));
+
+        Assert.Empty(map.Entities);
+        Assert.True(context.History.Undo());
+        Assert.Contains(entity, map.Entities);
+    }
+
+    [Fact]
     public void EditorSession_MarksDirtyAndSaved()
     {
         var session = new EditorSession(new Map());

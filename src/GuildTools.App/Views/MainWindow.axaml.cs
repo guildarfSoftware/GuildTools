@@ -19,4 +19,9 @@ public partial class MainWindow : Window
     {
         MapCanvas.ActivateTool("room");
     }
+
+    private void OnEraserToolClick(object? sender, RoutedEventArgs e)
+    {
+        MapCanvas.ActivateTool("eraser");
+    }
 }

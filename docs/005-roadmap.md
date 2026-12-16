@@ -76,7 +76,7 @@
 | 3.2 | [Partial] Implement `SelectMoveTool`; room/entity click and release-move are present; wall/node hit-testing and live drag preview remain |
 | 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
 | 3.4 | Implement `FreeWallTool` (polyline mode with clicks + freehand mode) |
-| 3.5 | Implement `EraserTool` (delete item under cursor) |
+| 3.5 | [Partial] Implement `EraserTool` (rooms/entities and undo are present; free walls remain) |
 | 3.6 | [Partial] Implement `SelectionService` single selection; marquee remains |
 | 3.7 | [Partial] Implement `CommandHistory`; generic history, `MoveRoomCommand`, and `MoveEntityCommand` are present; remaining commands remain |
 | 3.8 | Implement **edge subdivision UX** in `SelectMoveTool` (hover edge → virtual handle → drag to split edge into two at a new node) |

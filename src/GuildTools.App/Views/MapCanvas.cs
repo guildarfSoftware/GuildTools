@@ -72,6 +72,7 @@ public sealed class MapCanvas : Control
                 _session = new EditorSession(map);
                 _session.Tools.Register(new SelectMoveTool());
                 _session.Tools.Register(new DrawRoomTool());
+                _session.Tools.Register(new EraserTool());
                 _session.Tools.Activate("select");
                 ActiveToolName = "Select";
             }
@@ -250,6 +251,12 @@ public sealed class MapCanvas : Control
         {
             _session.Tools.Activate("room");
             ActiveToolName = "Room";
+            e.Handled = true;
+        }
+        else if (e.Key == Key.E)
+        {
+            _session.Tools.Activate("eraser");
+            ActiveToolName = "Eraser";
             e.Handled = true;
         }
     }

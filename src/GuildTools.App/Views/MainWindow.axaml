@@ -21,6 +21,7 @@
             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
                 <Button Content="V - Select" Click="OnSelectToolClick" />
                 <Button Content="R - Room" Click="OnRoomToolClick" />
+                <Button Content="E - Eraser" Click="OnEraserToolClick" />
                 <TextBlock Text="{Binding ActiveToolName, ElementName=MapCanvas}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
 
