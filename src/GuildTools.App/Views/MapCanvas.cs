@@ -8,6 +8,7 @@ using GuildTools.Core.Models;
 using GuildTools.Editor;
 using System;
 using GuildTools.Rendering;
+using GuildTools.Core.Services;
 using SkiaSharp;
 using CorePoint = GuildTools.Core.Models.Point;
 using AvaloniaRect = Avalonia.Rect;
@@ -19,15 +20,39 @@ public sealed class MapCanvas : Control
     public static readonly StyledProperty<Map?> MapProperty =
         AvaloniaProperty.Register<MapCanvas, Map?>(nameof(Map));
 
+    public static readonly StyledProperty<string> ActiveToolNameProperty =
+        AvaloniaProperty.Register<MapCanvas, string>(nameof(ActiveToolName), "Select");
+
     private readonly Camera _camera = new(CorePoint.Empty, 1.0);
     private readonly MapRenderer _renderer = new();
     private EditorSession? _session;
     private CorePoint _lastPointerPosition;
+    private CorePoint _roomStartWorld;
+    private CorePoint _roomCurrentWorld;
     private bool _isPanning;
+    private bool _isDrawingRoom;
+
+    public string ActiveToolName
+    {
+        get => GetValue(ActiveToolNameProperty);
+        private set => SetValue(ActiveToolNameProperty, value);
+    }
 
     public MapCanvas()
     {
         Focusable = true;
+    }
+
+    public void ActivateTool(string toolId)
+    {
+        if (_session == null)
+            return;
+
+        if (_session.Tools.Activate(toolId))
+        {
+            ActiveToolName = toolId == "room" ? "Room" : "Select";
+            InvalidateVisual();
+        }
     }
 
     public Map? Map
@@ -48,6 +73,7 @@ public sealed class MapCanvas : Control
                 _session.Tools.Register(new SelectMoveTool());
                 _session.Tools.Register(new DrawRoomTool());
                 _session.Tools.Activate("select");
+                ActiveToolName = "Select";
             }
 
             InvalidateVisual();
@@ -75,10 +101,40 @@ public sealed class MapCanvas : Control
             {
                 var viewport = new Viewport(width, height, _camera);
                 _renderer.Render(surface.Canvas, Map ?? new Map(), viewport);
+
+                if (_isDrawingRoom)
+                    RenderRoomPreview(surface.Canvas, viewport);
             }
         }
 
         context.DrawImage(bitmap, new AvaloniaRect(0, 0, width, height));
+    }
+
+    private void RenderRoomPreview(SKCanvas canvas, Viewport viewport)
+    {
+        var topLeft = viewport.WorldToScreen(_roomStartWorld);
+        var bottomRight = viewport.WorldToScreen(_roomCurrentWorld);
+        var rect = new SKRect(
+            (float)Math.Min(topLeft.X, bottomRight.X),
+            (float)Math.Min(topLeft.Y, bottomRight.Y),
+            (float)Math.Max(topLeft.X, bottomRight.X),
+            (float)Math.Max(topLeft.Y, bottomRight.Y));
+
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(90, 150, 220, 55),
+            Style = SKPaintStyle.Fill
+        };
+        using var stroke = new SKPaint
+        {
+            Color = new SKColor(110, 180, 255, 255),
+            StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawRect(rect, fill);
+        canvas.DrawRect(rect, stroke);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -101,7 +157,17 @@ public sealed class MapCanvas : Control
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && _session != null)
         {
             var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
-            _session.Tools.ActiveTool?.OnPointerPressed(_session.Context, viewport.ScreenToWorld(screenPosition));
+            var worldPosition = viewport.ScreenToWorld(screenPosition);
+            _session.Tools.ActiveTool?.OnPointerPressed(_session.Context, worldPosition);
+
+            if (_session.Tools.ActiveTool?.Id == "room")
+            {
+                var snapping = new SnappingService();
+                _roomStartWorld = snapping.Snap(worldPosition, _session.Context.Map.Grid);
+                _roomCurrentWorld = _roomStartWorld;
+                _isDrawingRoom = true;
+            }
+
             e.Pointer.Capture(this);
             InvalidateVisual();
         }
@@ -111,13 +177,24 @@ public sealed class MapCanvas : Control
     {
         base.OnPointerMoved(e);
 
+        var position = e.GetPosition(this);
+
+        if (_isDrawingRoom && _session != null)
+        {
+            var moveViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+            var worldPosition = moveViewport.ScreenToWorld(new CorePoint(position.X, position.Y));
+            _roomCurrentWorld = new SnappingService().Snap(worldPosition, _session.Context.Map.Grid);
+            _session.Tools.ActiveTool?.OnPointerMoved(_session.Context, _roomCurrentWorld);
+            InvalidateVisual();
+            return;
+        }
+
         if (!_isPanning)
             return;
 
-        var position = e.GetPosition(this);
         var current = new CorePoint(position.X, position.Y);
-        var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
-        viewport.Pan(new CorePoint(current.X - _lastPointerPosition.X, current.Y - _lastPointerPosition.Y));
+        var panViewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
+        panViewport.Pan(new CorePoint(current.X - _lastPointerPosition.X, current.Y - _lastPointerPosition.Y));
         _lastPointerPosition = current;
         InvalidateVisual();
     }
@@ -132,6 +209,7 @@ public sealed class MapCanvas : Control
         }
         else if (_session != null)
         {
+            _isDrawingRoom = false;
             var position = e.GetPosition(this);
             var viewport = new Viewport(Bounds.Width, Bounds.Height, _camera);
             _session.Tools.ActiveTool?.OnPointerReleased(
@@ -165,11 +243,13 @@ public sealed class MapCanvas : Control
         else if (e.Key == Key.V)
         {
             _session.Tools.Activate("select");
+            ActiveToolName = "Select";
             e.Handled = true;
         }
         else if (e.Key == Key.R)
         {
             _session.Tools.Activate("room");
+            ActiveToolName = "Room";
             e.Handled = true;
         }
     }

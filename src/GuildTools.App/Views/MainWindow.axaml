@@ -18,6 +18,12 @@
         <DockPanel DockPanel.Dock="Top" Margin="12" LastChildFill="False">
             <TextBlock Text="{Binding WelcomeText}" FontSize="20" VerticalAlignment="Center" Margin="0,0,16,0" />
 
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+                <Button Content="V - Select" Click="OnSelectToolClick" />
+                <Button Content="R - Room" Click="OnRoomToolClick" />
+                <TextBlock Text="{Binding ActiveToolName, ElementName=MapCanvas}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+
             <ComboBox ItemsSource="{Binding SupportedCultures}"
                       SelectedItem="{Binding CurrentCulture}"
                       Width="200"
@@ -30,7 +36,7 @@
             </ComboBox>
         </DockPanel>
 
-        <views:MapCanvas Map="{Binding Map}" />
+        <views:MapCanvas x:Name="MapCanvas" Map="{Binding Map}" />
     </DockPanel>
 
 </Window>
