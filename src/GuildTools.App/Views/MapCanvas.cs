@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using GuildTools.Core.Models;
 using GuildTools.Editor;
 using System;
+using System.Collections.Generic;
 using GuildTools.Rendering;
 using GuildTools.Core.Services;
 using SkiaSharp;
@@ -77,6 +78,7 @@ public sealed class MapCanvas : Control
                 _session.Tools.Register(new SelectMoveTool());
                 _session.Tools.Register(new DrawRoomTool());
                 _session.Tools.Register(new EraserTool());
+                _session.Tools.Register(new FreeWallTool());
                 _session.Tools.Activate("select");
                 ActiveToolName = "Select";
             }
@@ -112,6 +114,9 @@ public sealed class MapCanvas : Control
 
                 if (_edgeHandleWorld is { } edgeHandle)
                     RenderEdgeHandle(surface.Canvas, viewport, edgeHandle);
+
+                if (_session?.Tools.ActiveTool is FreeWallTool freeWallTool)
+                    RenderFreeWallPreview(surface.Canvas, viewport, freeWallTool.PreviewPoints);
             }
         }
 
@@ -165,6 +170,32 @@ public sealed class MapCanvas : Control
 
         canvas.DrawCircle((float)screen.X, (float)screen.Y, 7, fill);
         canvas.DrawCircle((float)screen.X, (float)screen.Y, 7, stroke);
+    }
+
+    private static void RenderFreeWallPreview(SKCanvas canvas, Viewport viewport, IReadOnlyList<CorePoint> points)
+    {
+        if (points.Count < 1)
+            return;
+
+        using var path = new SKPath();
+        var first = viewport.WorldToScreen(points[0]);
+        path.MoveTo((float)first.X, (float)first.Y);
+
+        for (var i = 1; i < points.Count; i++)
+        {
+            var screen = viewport.WorldToScreen(points[i]);
+            path.LineTo((float)screen.X, (float)screen.Y);
+        }
+
+        using var paint = new SKPaint
+        {
+            Color = new SKColor(230, 190, 90, 255),
+            StrokeWidth = 3,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawPath(path, paint);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -314,7 +345,13 @@ public sealed class MapCanvas : Control
         if (_session == null)
             return;
 
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Z)
+        if (e.Key == Key.Enter && _session.Tools.ActiveTool is FreeWallTool freeWallTool)
+        {
+            freeWallTool.Finish(_session.Context);
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Z)
         {
             _session.Context.History.Undo();
             InvalidateVisual();
@@ -339,6 +376,13 @@ public sealed class MapCanvas : Control
             _session.Tools.Activate("room");
             _edgeHandleWorld = null;
             ActiveToolName = "Room";
+            e.Handled = true;
+        }
+        else if (e.Key == Key.P)
+        {
+            _session.Tools.Activate("freewall");
+            _edgeHandleWorld = null;
+            ActiveToolName = "Free Wall";
             e.Handled = true;
         }
         else if (e.Key == Key.E)
