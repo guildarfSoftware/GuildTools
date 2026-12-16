@@ -16,6 +16,12 @@
 
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="12" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+                <Button Content="New" Click="OnNewClick" />
+                <Button Content="Open" Click="OnOpenClick" />
+                <Button Content="Save" Click="OnSaveClick" />
+                <Button Content="Save As" Click="OnSaveAsClick" />
+            </StackPanel>
             <TextBlock Text="{Binding WelcomeText}" FontSize="20" VerticalAlignment="Center" Margin="0,0,16,0" />
 
             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
