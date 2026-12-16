@@ -46,6 +46,8 @@ The last verified state is:
 - Avalonia desktop lifecycle starts correctly.
 - `MainViewModel` is registered with Dependency Injection.
 - The window title and greeting are localized.
+- New/Open/Save/Save As actions use native file dialogs and `MapFileService`.
+- Persistence shortcuts support Ctrl+N, Ctrl+O, Ctrl+S, and Ctrl+Shift+S.
 - The language selector updates the current culture.
 
 ## Not implemented

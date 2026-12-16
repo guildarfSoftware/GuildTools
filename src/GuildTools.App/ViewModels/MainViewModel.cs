@@ -27,7 +27,59 @@ public partial class MainViewModel : ViewModelBase
         set => _localization.CurrentCulture = value;
     }
 
-    public Map Map { get; } = CreateDemoMap();
+    private Map map = CreateDemoMap();
+    public Map Map
+    {
+        get => map;
+        private set => SetProperty(ref map, value);
+    }
+
+    public string? CurrentFilePath { get; private set; }
+
+    private bool isDirty;
+    public bool IsDirty
+    {
+        get => isDirty;
+        private set => SetProperty(ref isDirty, value);
+    }
+
+    public void NewMap()
+    {
+        Map = new Map
+        {
+            Name = "Untitled Map",
+            Grid = new GridSettings
+            {
+                IsEnabled = true,
+                SnappingEnabled = true,
+                CellSizeFeet = 5,
+                PixelsPerFoot = 20
+            }
+        };
+        CurrentFilePath = null;
+        OnPropertyChanged(nameof(CurrentFilePath));
+        IsDirty = true;
+    }
+
+    public void ReplaceMap(Map map, string? filePath)
+    {
+        Map = map;
+        CurrentFilePath = filePath;
+        OnPropertyChanged(nameof(CurrentFilePath));
+        IsDirty = false;
+    }
+
+    public void MarkDirty()
+    {
+        IsDirty = true;
+    }
+
+    public void MarkSaved(string filePath)
+    {
+        CurrentFilePath = filePath;
+        OnPropertyChanged(nameof(CurrentFilePath));
+        IsDirty = false;
+    }
 
     private static Map CreateDemoMap()
     {
