@@ -406,6 +406,51 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void FreeWallTool_FinishesPolylineAndSupportsUndo()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings { SnappingEnabled = false }
+        };
+        var context = new EditorContext(map);
+        var tool = new FreeWallTool();
+
+        tool.OnPointerPressed(context, new Point(10, 10));
+        tool.OnPointerPressed(context, new Point(100, 10));
+        tool.OnPointerPressed(context, new Point(100, 100));
+        tool.Finish(context);
+
+        var freeWall = Assert.Single(map.FreeWalls);
+        Assert.Equal(3, freeWall.Graph.Nodes.Count);
+        Assert.Equal(2, freeWall.Graph.Edges.Count);
+
+        Assert.True(context.History.Undo());
+        Assert.Empty(map.FreeWalls);
+    }
+
+    [Fact]
+    public void FreeWallTool_SnapsSegmentPoints()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings
+            {
+                SnappingEnabled = true,
+                CellSizeFeet = 5,
+                PixelsPerFoot = 20
+            }
+        };
+        var context = new EditorContext(map);
+        var tool = new FreeWallTool();
+
+        tool.OnPointerPressed(context, new Point(12, 18));
+        tool.OnPointerPressed(context, new Point(188, 212));
+
+        Assert.Equal(new Point(0, 0), tool.PreviewPoints[0]);
+        Assert.Equal(new Point(200, 200), tool.PreviewPoints[1]);
+    }
+
+    [Fact]
     public void EditorSession_MarksDirtyAndSaved()
     {
         var session = new EditorSession(new Map());
