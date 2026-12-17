@@ -70,10 +70,13 @@ public sealed class FreeWallTool : ITool
         if (!_isFreehand)
             return;
 
-        if (_movedDuringGesture && _points.Count >= 2)
+        if (_freehandMode && _movedDuringGesture && _points.Count >= 2)
             Finish(context);
-
-        _isFreehand = false;
+        else
+        {
+            _isFreehand = false;
+            _movedDuringGesture = false;
+        }
     }
 
     public void Finish(EditorContext context)

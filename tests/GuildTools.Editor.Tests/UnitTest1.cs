@@ -795,6 +795,10 @@ public class EditorFoundationTests
 
         Assert.Single(map.FreeWalls);
         Assert.True(map.FreeWalls[0].Graph.Nodes.Count >= 3);
+        Assert.Empty(tool.PreviewPoints);
+
+        tool.OnPointerReleased(context, new Point(60, 25));
+        Assert.Single(map.FreeWalls);
     }
 
     [Fact]
