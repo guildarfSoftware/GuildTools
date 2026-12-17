@@ -7,6 +7,9 @@ public sealed class FreeWallTool : ITool
 {
     private readonly ISnappingService _snapping;
     private readonly List<Point> _points = new();
+    private bool _isFreehand;
+    private bool _freehandMode;
+    private bool _movedDuringGesture;
 
     public FreeWallTool() : this(new SnappingService()) { }
 
@@ -17,9 +20,25 @@ public sealed class FreeWallTool : ITool
 
     public string Id => "freewall";
 
+    public void SetFreehandMode(bool enabled)
+    {
+        _freehandMode = enabled;
+        _isFreehand = false;
+        _movedDuringGesture = false;
+    }
+
     public void OnPointerPressed(EditorContext context, Point position)
     {
         var snapped = _snapping.Snap(position, context.Map.Grid);
+
+        if (_freehandMode)
+        {
+            _isFreehand = true;
+            _movedDuringGesture = false;
+            if (_points.Count == 0)
+                _points.Add(snapped);
+            return;
+        }
 
         if (_points.Count > 0 && _geometryDistance(_points[^1], snapped) < 1)
             return;
@@ -27,11 +46,34 @@ public sealed class FreeWallTool : ITool
         _points.Add(snapped);
     }
 
-    public void OnPointerMoved(EditorContext context, Point position) { }
+    public void OnPointerMoved(EditorContext context, Point position)
+    {
+        if (!_isFreehand)
+            return;
+
+        var snapped = _snapping.Snap(position, context.Map.Grid);
+        if (_points.Count == 0)
+        {
+            _points.Add(snapped);
+            return;
+        }
+
+        if (_geometryDistance(_points[^1], snapped) >= 12)
+        {
+            _points.Add(snapped);
+            _movedDuringGesture = true;
+        }
+    }
 
     public void OnPointerReleased(EditorContext context, Point position)
     {
-        // Segment-by-segment mode: clicks are added on pointer press.
+        if (!_isFreehand)
+            return;
+
+        if (_movedDuringGesture && _points.Count >= 2)
+            Finish(context);
+
+        _isFreehand = false;
     }
 
     public void Finish(EditorContext context)
@@ -73,6 +115,8 @@ public sealed class FreeWallTool : ITool
 
         context.History.Execute(new AddFreeWallCommand(context.Map, freeWall));
         _points.Clear();
+        _isFreehand = false;
+        _movedDuringGesture = false;
     }
 
     public IReadOnlyList<Point> PreviewPoints => _points;

@@ -29,6 +29,7 @@
                 <Button Content="R - Room" Click="OnRoomToolClick" />
                 <Button Content="E - Eraser" Click="OnEraserToolClick" />
                 <Button Content="P - Free Wall" Click="OnFreeWallToolClick" />
+                <CheckBox Content="Freehand" Checked="OnFreehandChecked" Unchecked="OnFreehandUnchecked" Margin="6,0,0,0" />
                 <TextBlock Text="{Binding ActiveToolName, ElementName=MapCanvas}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
 

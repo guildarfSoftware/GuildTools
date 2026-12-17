@@ -75,8 +75,8 @@
 | 3.1 | [Partial] Implement `ITool`, `ToolManager`, `EditorContext`, `EditorSession` |
 | 3.2 | [Partial] Implement `SelectMoveTool`; exact edge targeting, snapped room/entity previews, live edge split preview, and node drag are present |
 | 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
-| 3.4 | [Partial] Implement `FreeWallTool` (snapped segment polyline and canvas preview are present; freehand mode remains) |
-| 3.5 | [Partial] Implement `EraserTool` (rooms/entities and undo are present; free walls remain) |
+| 3.4 | [Done] Implement `FreeWallTool` (snapped segment polyline, freehand trail capture, and canvas preview are present) |
+| 3.5 | [Done] Implement `EraserTool` for rooms, free walls, and entities with undo |
 | 3.6 | [Partial] Implement `SelectionService` single/multi selection and marquee hit-testing; visual marquee remains |
 | 3.7 | [Partial] Implement `CommandHistory`; generic history plus room/entity/node move, room/entity/free-wall add/remove, and edge subdivision are present |
 | 3.8 | Implement **edge subdivision UX** in `SelectMoveTool` (hover edge → virtual handle → drag to split edge into two at a new node) |

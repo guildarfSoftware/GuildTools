@@ -38,6 +38,8 @@ public sealed class MapCanvas : Control
     private bool _isPanning;
     private bool _isDrawingRoom;
 
+    public ITool? ActiveTool => _session?.Tools.ActiveTool;
+
     public string ActiveToolName
     {
         get => GetValue(ActiveToolNameProperty);
@@ -59,7 +61,7 @@ public sealed class MapCanvas : Control
             if (_session.Tools.ActiveTool is SelectMoveTool selectTool)
                 selectTool.SetEdgeHitThreshold(12 / _camera.Zoom);
 
-            ActiveToolName = toolId == "room" ? "Room" : toolId == "eraser" ? "Eraser" : "Select";
+            ActiveToolName = toolId == "room" ? "Room" : toolId == "eraser" ? "Eraser" : toolId == "freewall" ? "Free Wall" : "Select";
             InvalidateVisual();
         }
     }

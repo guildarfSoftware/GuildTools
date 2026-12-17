@@ -69,8 +69,8 @@ The last verified state is:
 - `SelectMoveTool` for room/entity selection and release-move.
 - `MoveRoomCommand`, `MoveEntityCommand`, `MoveNodeCommand`, `AddRoomCommand`, `RemoveRoomCommand`, `RemoveEntityCommand`, and `SubdivideEdgeCommand` with undo/redo.
 - `DrawRoomTool` creates snapped or free rectangular rooms.
-- `EraserTool` removes rooms/entities and supports undo.
-- `FreeWallTool` creates snapped segment polylines and supports undo; press `Enter` or finish in code to commit it.
+- `EraserTool` removes rooms, free walls, and entities with undo.
+- `FreeWallTool` supports snapped segment polylines and freehand trails, both with undo.
 - Avalonia canvas integrates Select, Room, Free Wall, and Eraser tools with `V`, `R`, `P`, `E`, `Enter`, `Ctrl+Z`, and `Ctrl+Y` shortcuts.
 - Multi-selection and marquee hit-testing are available in `SelectionService`/`SelectMoveTool`.
 - Room/entity canvas integration remains partially complete; live drag preview is pending.

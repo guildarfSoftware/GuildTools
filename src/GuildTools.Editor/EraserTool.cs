@@ -6,12 +6,17 @@ namespace GuildTools.Editor;
 public sealed class EraserTool : ITool
 {
     private readonly IGeometryService _geometry;
+    private readonly IWallGraphService _wallGraph;
 
-    public EraserTool() : this(new GeometryService()) { }
+    public EraserTool() : this(new GeometryService(), new WallGraphService()) { }
 
     public EraserTool(IGeometryService geometry)
+        : this(geometry, new WallGraphService()) { }
+
+    public EraserTool(IGeometryService geometry, IWallGraphService wallGraph)
     {
         _geometry = geometry;
+        _wallGraph = wallGraph;
     }
 
     public string Id => "eraser";
@@ -23,6 +28,15 @@ public sealed class EraserTool : ITool
             if (_geometry.Distance(position, entity.Position) <= entity.Radius)
             {
                 context.History.Execute(new RemoveEntityCommand(context.Map, entity));
+                return;
+            }
+        }
+
+        foreach (var freeWall in context.Map.FreeWalls.ToArray())
+        {
+            if (_wallGraph.HitTestEdge(freeWall.Graph, position, 12) != null)
+            {
+                context.History.Execute(new RemoveFreeWallCommand(context.Map, freeWall));
                 return;
             }
         }

@@ -324,6 +324,36 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void EraserTool_RemovesFreeWallAndUndoRestoresIt()
+    {
+        var map = new Map();
+        var freeWall = new FreeWall
+        {
+            Id = "free-wall-eraser",
+            Graph = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "e1", StartNodeId = "n1", EndNodeId = "n2" }
+                }
+            }
+        };
+        map.FreeWalls.Add(freeWall);
+        var context = new EditorContext(map);
+
+        new EraserTool().OnPointerPressed(context, new Point(50, 0));
+
+        Assert.Empty(map.FreeWalls);
+        Assert.True(context.History.Undo());
+        Assert.Contains(freeWall, map.FreeWalls);
+    }
+
+    [Fact]
     public void SelectMoveTool_SubdividesRoomEdge()
     {
         var map = new Map();
@@ -683,6 +713,27 @@ public class EditorFoundationTests
 
         Assert.True(context.History.Undo());
         Assert.Empty(map.FreeWalls);
+    }
+
+    [Fact]
+    public void FreeWallTool_FreehandTrailCreatesWallOnRelease()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings { SnappingEnabled = false }
+        };
+        var context = new EditorContext(map);
+        var tool = new FreeWallTool();
+        tool.SetFreehandMode(true);
+
+        tool.OnPointerPressed(context, new Point(0, 0));
+        tool.OnPointerMoved(context, new Point(20, 5));
+        tool.OnPointerMoved(context, new Point(40, 15));
+        tool.OnPointerMoved(context, new Point(60, 25));
+        tool.OnPointerReleased(context, new Point(60, 25));
+
+        Assert.Single(map.FreeWalls);
+        Assert.True(map.FreeWalls[0].Graph.Nodes.Count >= 3);
     }
 
     [Fact]

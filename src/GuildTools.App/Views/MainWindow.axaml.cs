@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using GuildTools.App.ViewModels;
 using GuildTools.Core.Services;
+using GuildTools.Editor;
 
 namespace GuildTools.App.Views;
 
@@ -122,6 +123,18 @@ public partial class MainWindow : Window
     private void OnRoomToolClick(object? sender, RoutedEventArgs e)
     {
         MapCanvas.ActivateTool("room");
+    }
+
+    private void OnFreehandChecked(object? sender, RoutedEventArgs e)
+    {
+        if (MapCanvas.ActiveTool is FreeWallTool freeWallTool)
+            freeWallTool.SetFreehandMode(true);
+    }
+
+    private void OnFreehandUnchecked(object? sender, RoutedEventArgs e)
+    {
+        if (MapCanvas.ActiveTool is FreeWallTool freeWallTool)
+            freeWallTool.SetFreehandMode(false);
     }
 
     private void OnFreeWallToolClick(object? sender, RoutedEventArgs e)
