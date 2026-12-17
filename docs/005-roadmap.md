@@ -15,7 +15,7 @@
 | 0.1 | [Done] Initialize Git repository with `.gitignore` (`.NET`, `obj/`, `bin/`, `.vs/`) |
 | 0.2 | [Done] Create `GuildTools.sln` solution with the base projects (Core, Rendering, Editor, App) |
 | 0.3 | [Done] Configure the `net9.0` target framework for the current projects |
-| 0.4 | [Partial] Avalonia 11, CommunityToolkit.Mvvm, and DependencyInjection are present; SkiaSharp remains to be integrated in rendering |
+| 0.4 | [Partial] Avalonia 11, CommunityToolkit.Mvvm, DependencyInjection, and SkiaSharp references are present; integration remains incomplete on `master` |
 | 0.5 | [Done] Create test projects (xUnit + FakeItEasy) for Core/Editor/Rendering |
 | 0.6 | [Not started] Basic CI: build + test on all 3 platforms |
 | 0.7 | [Done] Avalonia main window and MVVM structure wired up |
@@ -79,7 +79,7 @@
 | 3.5 | [Done] Implement `EraserTool` for rooms, free walls, and entities with undo |
 | 3.6 | [Partial] Implement `SelectionService` single/multi selection, marquee hit-testing, and compound selection movement |
 | 3.7 | [Partial] Implement `CommandHistory`; generic history plus multi-selection move/delete/duplicate, room/entity/node move, add/remove, and edge subdivision are present |
-| 3.8 | Implement **edge subdivision UX** in `SelectMoveTool` (hover edge → virtual handle → drag to split edge into two at a new node) |
+| 3.8 | [Partial] Implement **edge subdivision UX**: exact edge hit-test, split preview, and release commit are implemented; visual polish remains |
 | 3.9 | Entity support (place, move, delete minimal tokens) |
 | 3.10 | Functional grid (snapping active in tools) + layers with visibility |
 
@@ -97,7 +97,7 @@
 | 4.2 | Implement tool panel (Select, Room, Free wall, Eraser) with shortcuts |
 | 4.3 | [Partial] Implement layers panel (fixed type visibility/lock; user-defined layers remain) |
 | 4.4 | [Partial] Implement properties panel (map/grid and selected room/entity name/basic values) |
-| 4.5 | [Partial] Menus/buttons: New, Open, Save, Save As; native dialogs are present; close confirmation remains |
+| 4.5 | [Partial] New, Open, Save, Save As and native dialogs are present on the persistence feature branch; close confirmation is separate |
 | 4.6 | Status bar (cursor position, zoom, grid unit) |
 | 4.7 | Complete ES/EN i18n applied to the full UI |
 | 4.8 | Unsaved-changes confirmation dialog on close |

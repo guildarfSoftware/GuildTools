@@ -9,14 +9,18 @@
 
 ## Current State
 
-- Phase 1 Core work is substantially implemented.
-- The Avalonia application shell starts, but it is not yet a map editor.
-- Rendering and Editor projects are structural and should not be described as implemented.
-- PNG export is a deliberate placeholder until Rendering is integrated.
+- Phase 1 Core is substantially implemented and Phase 2/3 work exists on feature branches.
+- Do not assume every feature branch is merged into `master`.
+- The current map editor supports select/move, room drawing, free walls, eraser, edge subdivision, marquee, node drag, and basic selection commands on the relevant feature branch.
+- Rendering branches may contain camera, viewport, entity/free-wall renderers, culling, and PNG export, but verify their merge state before relying on them.
+- PNG export remains blocked until the Rendering implementation is merged and wired to `MapFileService`.
+- Verification on this branch: App builds; Core 5 tests, Editor 29 tests, Rendering 5 tests pass (counts may grow).
 
 ## Project Conventions
 
 - Use ASCII for source and documentation unless a file already uses Unicode for localization or existing prose.
+- Make small, single-purpose commits and add focused tests with each implementation change.
+- Run `git status --short --branch` and `git branch -vv` before editing. Do not assume feature branches are merged into `master`.
 - Keep UI code in `GuildTools.App`, domain logic in `GuildTools.Core`, rendering in `GuildTools.Rendering`, and tool/session logic in `GuildTools.Editor`.
 - Preserve the versioned JSON contract and culture-invariant numeric serialization.
 - Add or update focused tests with every implementation change.

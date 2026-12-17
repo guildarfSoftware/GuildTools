@@ -102,13 +102,13 @@ Guildarf's tools for everything
 
 ## 🚀 Project status
 
-- [x] Requirements definition and initial documentation
+- [x] Requirements and architecture documentation
 - [x] Repository and .NET solution initialization
 - [x] Avalonia application shell and bilingual language selector
-- [ ] Core implementation — unit tests and round-trip coverage incomplete
-- [ ] Rendering implementation — SkiaSharp
-- [ ] Editor implementation — MVP tools
-- [ ] UI integration — canvas and map workflows
+- [x] Core models, JSON persistence, validation, geometry, snapping, and wall graph operations
+- [ ] Rendering/PNG feature set — still pending merge or integration
+- [ ] Editor MVP — substantially implemented across feature branches
+- [ ] UI integration — complete menus, panels, and workflows remain pending
 - [ ] Functional MVP v0.1
 
-The Core implementation includes map models, JSON persistence, validation, geometry, snapping, wall graph operations, and minimal module contracts. Rendering and editor projects are still structural.
+Verified baseline: App builds; Core 5 tests, Editor 29 tests, and Rendering 5 tests pass. Feature branches must be reconciled before marking the implementation complete.

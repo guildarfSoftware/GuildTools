@@ -1,6 +1,6 @@
 # 006 — Current Project State
 
-> Verification snapshot dated 2026-12-16. Update this document after each completed phase or major milestone.
+> Verification snapshot dated 2026-12-17. Update this document after each completed phase or major milestone.
 
 ## Summary
 
@@ -53,53 +53,35 @@ The last verified state is:
 - Room and entity movement show snapped previews until release; edge subdivision keeps the exact clicked edge and shows both split segments until release.
 - The language selector updates the current culture.
 
-## Not implemented
+## Verified gaps
 
-### Rendering
+### Rendering and export
 
-- Free-wall and entity renderers.
-- Per-type renderer separation for rooms, walls, entities, and overlays.
-- Object culling.
-- PNG export.
-- Rendering tests beyond the placeholder project.
+- `MapRenderer` exists and draws the demo room topology correctly after subdivision.
+- Free-wall, entity, culling, and PNG export implementations exist on feature branches but are not all confirmed merged into `master`.
+- `MapFileService.ExportPngAsync` still throws `NotImplementedException` until Rendering is injected or delegated into Core.
+- Rendering golden/integration tests remain incomplete.
 
 ### Editor
 
-- `ITool`, `ToolManager`, `EditorContext`, `EditorSession`, `SelectionService`, and `CommandHistory` foundation.
-- `SelectMoveTool` for room/entity selection and release-move.
-- `MoveRoomCommand`, `MoveEntityCommand`, `MoveNodeCommand`, `AddRoomCommand`, `RemoveRoomCommand`, `RemoveEntityCommand`, and `SubdivideEdgeCommand` with undo/redo.
-- `DrawRoomTool` creates snapped or free rectangular rooms.
-- `EraserTool` removes rooms, free walls, and entities with undo.
-- `FreeWallTool` supports snapped segment polylines and freehand trails, both with undo.
-- Avalonia canvas integrates Select, Room, Free Wall, and Eraser tools with `V`, `R`, `P`, `E`, `Enter`, `Ctrl+Z`, and `Ctrl+Y` shortcuts.
-- Multi-selection, marquee hit-testing, compound snapped movement, Delete, Ctrl+A, Ctrl+D, and move/delete/duplicate commands are available.
-- Room/entity canvas integration remains partially complete; live drag preview is pending.
-- Wall/node hit-testing and virtual edge handles remain pending.
-- Room drawing tool.
-- Free-wall tool.
-- Eraser.
-- Marquee selection.
-- Undo/redo command history.
-- Entity placement/movement.
-- Visual node handles and edge subdivision UX.
-- Functional grid snapping in UI tools.
-- Layer visibility controls.
+- Implemented: select/move, room quick-draw, free-wall segment/freehand tools, eraser, wall graph editing, node drag, edge subdivision, marquee hit-testing, selection commands, and undo/redo.
+- Remaining: closed-polygon room UX polish, visual marquee rendering improvements, free-wall removal edge cases, and complete live preview consistency.
+- Free-wall, entity, and selection work exists across feature branches; branch merge state must be checked before starting implementation.
 
-### UI
+### UI and persistence
 
-- Toolbar and properties panel.
-- Full map editor layout and layers panel.
-- Save/open/export menus.
-- Status bar.
-- Unsaved-change confirmation.
-- Persistent app settings.
-- Complete UI localization of the map editor.
+- Implemented on relevant branches: tool panel, fixed layers panel, basic properties, status bar, native JSON open/save dialogs, keyboard shortcuts, and unsaved-close dialog.
+- Remaining: persistent app settings, complete UI localization, native export menu integration, and unsaved-dirty updates for every editor mutation.
+- JSON round-trip is verified, but save/load UI integration needs end-to-end tests.
 
-### Persistence/UI integration
+## Important TODO
 
-- No UI action is yet wired to new/open/save/export operations.
-- PNG export remains a `NotImplementedException` in `MapFileService`.
-- JSON round-trip behavior exists, but broader integration tests are incomplete.
+- Replace `MapFileService.ExportPngAsync` placeholder with a Rendering delegation or an injected exporter contract.
+- Merge and reconcile `agent/entity-rendering`, `agent/persistence-ui`, `agent/close-status-ui`, `agent/layers-properties`, and `agent/free-wall-tool` before marking features complete.
+- Complete `RoomRenderer`, `FreeWallRenderer`, `EntityRenderer`, `GridRenderer`, `CullingService`, and PNG export integration.
+- Fix nullable-reference warnings in `WallGraphService` and `MapValidationService`.
+- Replace obsolete `SKPath.MoveTo`, `LineTo`, and `Close` calls with the supported Skia API.
+- Resolve the C# DevKit/MSBuild solution-build issue or document it in CI.
 
 ## Known verification issues
 
@@ -111,16 +93,15 @@ The last verified state is:
 
 ## Recommended next task
 
-Continue Phase 2 before editor tools:
+Use this order to continue safely:
 
-1. Add free-wall and entity renderers.
-2. Improve grid rendering and zoom thresholds.
-3. Add culling for large maps.
-4. Add PNG export using the verified renderer.
-5. Add focused integration and golden rendering tests.
+1. Merge or reconcile the existing feature branches into `master` without rewriting unrelated code.
+2. Resolve one integration at a time: persistence, close/status, layers/properties, entity/rendering, and free-wall.
+3. Replace `MapFileService.ExportPngAsync` placeholder after Rendering is merged.
+4. Complete culling and focused integration tests.
+5. Run the three test projects and App build before marking the phase complete.
 
-Do not begin editor tools or UI panels until the map can be rendered and the camera transforms are independently verified.
-
+Do not start a new roadmap phase until the current branch merge state is explicit and the build/test baseline is reproduced.
 ## Verification commands
 
 ```powershell
