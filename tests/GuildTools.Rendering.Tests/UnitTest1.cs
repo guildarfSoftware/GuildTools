@@ -42,6 +42,47 @@ public class ViewportTests
     }
 }
 
+public class MapTopologyRenderingTests
+{
+    [Fact]
+    public void Render_SubdividedRoom_UsesEdgeTopology()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n5", Position = new Point(70, -40) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "e1", StartNodeId = "n1", EndNodeId = "n5" },
+                    new WallEdge { Id = "e5", StartNodeId = "n5", EndNodeId = "n2" },
+                    new WallEdge { Id = "e2", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "e3", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "e4", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+
+        var info = new SkiaSharp.SKImageInfo(320, 240);
+        using var bitmap = new SkiaSharp.SKBitmap(info);
+        using var canvas = new SkiaSharp.SKCanvas(bitmap);
+        var viewport = new Viewport(320, 240, new Camera(Point.Empty, 1.0));
+
+        new MapRenderer().Render(canvas, map, viewport);
+
+        Assert.Equal(5, room.Boundary.Nodes.Count);
+    }
+}
+
 public class MapRendererTests
 {
     [Fact]

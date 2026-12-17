@@ -621,6 +621,48 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SubdivideNorthEdge_WithOutsidePoint_PreservesEdgeTopology()
+    {
+        var map = new Map { Grid = new GridSettings { SnappingEnabled = false } };
+        var room = new Room
+        {
+            Id = "room-north",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                    new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+
+        context.History.Execute(new SubdivideEdgeCommand(room.Boundary, "north", new Point(70, -40)));
+
+        var newNode = Assert.Single(room.Boundary.Nodes, node => node.Position == new Point(70, -40));
+        Assert.Contains(room.Boundary.Edges, edge => edge.StartNodeId == "n1" && edge.EndNodeId == newNode.Id);
+        Assert.Contains(room.Boundary.Edges, edge => edge.StartNodeId == newNode.Id && edge.EndNodeId == "n2");
+        Assert.Contains(room.Boundary.Edges, edge => edge.StartNodeId == "n2" && edge.EndNodeId == "n3");
+        Assert.Contains(room.Boundary.Edges, edge => edge.StartNodeId == "n3" && edge.EndNodeId == "n4");
+        Assert.Contains(room.Boundary.Edges, edge => edge.StartNodeId == "n4" && edge.EndNodeId == "n1");
+
+        Assert.True(context.History.Undo());
+        Assert.Equal(4, room.Boundary.Nodes.Count);
+        Assert.Equal(4, room.Boundary.Edges.Count);
+    }
+
+    [Fact]
     public void FreeWallTool_FinishesPolylineAndSupportsUndo()
     {
         var map = new Map
