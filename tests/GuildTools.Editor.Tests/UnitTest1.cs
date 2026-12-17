@@ -414,6 +414,44 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectMoveTool_EdgeDragIsNotProjectedOntoEdge()
+    {
+        var map = new Map { Grid = new GridSettings { SnappingEnabled = false } };
+        var room = new Room
+        {
+            Id = "room-free-edge",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) },
+                    new WallNode { Id = "n3", Position = new Point(100, 100) },
+                    new WallNode { Id = "n4", Position = new Point(0, 100) }
+                },
+                Edges =
+                {
+                    new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                    new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                    new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                    new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(50, 0));
+        tool.OnPointerMoved(context, new Point(70, -40));
+
+        Assert.Equal(new Point(70, -40), tool.EdgePreviewPosition);
+
+        tool.OnPointerReleased(context, new Point(70, -40));
+        Assert.Contains(room.Boundary.Nodes, node => node.Position == new Point(70, -40));
+    }
+
+    [Fact]
     public void SelectMoveTool_PreservesEachRoomEdge()
     {
         var map = new Map();

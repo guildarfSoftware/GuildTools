@@ -97,17 +97,13 @@ public sealed class SelectMoveTool : ITool
             }
         }
 
-        foreach (var room in context.Map.Rooms)
+        if (TryGetNearestEdge(context, position, out var edgeGraph, out var edge))
         {
-            var edge = _wallGraph.HitTestEdge(room.Boundary, position, _edgeHitThreshold);
-            if (edge != null)
-            {
-                _pendingSubdivideGraph = room.Boundary;
-                _pendingSubdivideEdge = edge;
-                EdgePreviewGraph = room.Boundary;
-                EdgePreviewEdge = edge;
-                return;
-            }
+            _pendingSubdivideGraph = edgeGraph;
+            _pendingSubdivideEdge = edge;
+            EdgePreviewGraph = edgeGraph;
+            EdgePreviewEdge = edge;
+            return;
         }
 
         foreach (var room in context.Map.Rooms)
@@ -118,19 +114,6 @@ public sealed class SelectMoveTool : ITool
                 _selectedRoom = room;
                 MovingRoom = room;
                 context.Selection.SelectRoom(room.Id);
-                return;
-            }
-        }
-
-        foreach (var freeWall in context.Map.FreeWalls)
-        {
-            var edge = _wallGraph.HitTestEdge(freeWall.Graph, position, _edgeHitThreshold);
-            if (edge != null)
-            {
-                _pendingSubdivideGraph = freeWall.Graph;
-                _pendingSubdivideEdge = edge;
-                EdgePreviewGraph = freeWall.Graph;
-                EdgePreviewEdge = edge;
                 return;
             }
         }
@@ -192,11 +175,7 @@ public sealed class SelectMoveTool : ITool
             return;
         }
 
-        var projected = _wallGraph.ClosestPointOnEdge(
-            _pendingSubdivideGraph,
-            _pendingSubdivideEdge.Id,
-            position);
-        EdgePreviewPosition = _snapping.Snap(projected, context.Map.Grid);
+        EdgePreviewPosition = _snapping.Snap(position, context.Map.Grid);
     }
 
     public void OnPointerReleased(EditorContext context, Point position)
@@ -266,6 +245,57 @@ public sealed class SelectMoveTool : ITool
         EdgePreviewPosition = null;
         NodePreviewPosition = null;
         MarqueePreview = null;
+    }
+
+    private bool TryGetNearestEdge(
+        EditorContext context,
+        Point position,
+        out WallGraph? graph,
+        out WallEdge? edge)
+    {
+        graph = null;
+        edge = null;
+        var nearestDistance = double.MaxValue;
+
+        foreach (var room in context.Map.Rooms)
+        {
+            foreach (var candidate in room.Boundary.Edges)
+            {
+                var start = room.Boundary.Nodes.FirstOrDefault(node => node.Id == candidate.StartNodeId);
+                var end = room.Boundary.Nodes.FirstOrDefault(node => node.Id == candidate.EndNodeId);
+                if (start == null || end == null)
+                    continue;
+
+                var distance = _geometry.DistanceToSegment(position, start.Position, end.Position);
+                if (distance <= _edgeHitThreshold && distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    graph = room.Boundary;
+                    edge = candidate;
+                }
+            }
+        }
+
+        foreach (var freeWall in context.Map.FreeWalls)
+        {
+            foreach (var candidate in freeWall.Graph.Edges)
+            {
+                var start = freeWall.Graph.Nodes.FirstOrDefault(node => node.Id == candidate.StartNodeId);
+                var end = freeWall.Graph.Nodes.FirstOrDefault(node => node.Id == candidate.EndNodeId);
+                if (start == null || end == null)
+                    continue;
+
+                var distance = _geometry.DistanceToSegment(position, start.Position, end.Position);
+                if (distance <= _edgeHitThreshold && distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    graph = freeWall.Graph;
+                    edge = candidate;
+                }
+            }
+        }
+
+        return graph != null && edge != null;
     }
 
     private void SelectMarquee(EditorContext context)
