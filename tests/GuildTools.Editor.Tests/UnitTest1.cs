@@ -94,6 +94,29 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectionCommands_MoveMultipleEntitiesTogether()
+    {
+        var map = new Map();
+        var entityA = new Entity { Id = "a", Position = new Point(10, 10), Radius = 10 };
+        var entityB = new Entity { Id = "b", Position = new Point(30, 30), Radius = 10 };
+        map.Entities.Add(entityA);
+        map.Entities.Add(entityB);
+        var selection = new SelectionService();
+        selection.AddEntity(entityA.Id);
+        selection.AddEntity(entityB.Id);
+        var history = new CommandHistory();
+
+        history.Execute(SelectionCommands.MoveSelection(map, selection, new Point(20, 15)));
+
+        Assert.Equal(new Point(30, 25), entityA.Position);
+        Assert.Equal(new Point(50, 45), entityB.Position);
+
+        Assert.True(history.Undo());
+        Assert.Equal(new Point(10, 10), entityA.Position);
+        Assert.Equal(new Point(30, 30), entityB.Position);
+    }
+
+    [Fact]
     public void SelectMoveTool_MovesRoomNodeWithUndoAndRedo()
     {
         var map = new Map();

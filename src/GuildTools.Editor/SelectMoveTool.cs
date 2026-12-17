@@ -22,6 +22,8 @@ public sealed class SelectMoveTool : ITool
     private bool _isMarquee;
     private Point _marqueeStart;
     private Point _marqueeCurrent;
+    private Point _selectionMoveStart;
+    private bool _isSelectionMove;
 
     private double _edgeHitThreshold = 12;
 
@@ -97,6 +99,28 @@ public sealed class SelectMoveTool : ITool
             }
         }
 
+        foreach (var roomId in context.Selection.RoomIds)
+        {
+            var room = context.Map.Rooms.FirstOrDefault(item => item.Id == roomId);
+            if (room != null && _geometry.PointInPolygon(position, room.Boundary.Nodes.Select(node => node.Position).ToArray()))
+            {
+                _isSelectionMove = true;
+                _selectionMoveStart = position;
+                return;
+            }
+        }
+
+        foreach (var entityId in context.Selection.EntityIds)
+        {
+            var entity = context.Map.Entities.FirstOrDefault(item => item.Id == entityId);
+            if (entity != null && _geometry.Distance(position, entity.Position) <= entity.Radius)
+            {
+                _isSelectionMove = true;
+                _selectionMoveStart = position;
+                return;
+            }
+        }
+
         if (TryGetNearestEdge(context, position, out var edgeGraph, out var edge))
         {
             _pendingSubdivideGraph = edgeGraph;
@@ -166,6 +190,13 @@ public sealed class SelectMoveTool : ITool
             return;
         }
 
+        if (_isSelectionMove)
+        {
+            var rawDelta = position - _selectionMoveStart;
+            MovePreviewDelta = CalculateSnappedSelectionDelta(context, rawDelta);
+            return;
+        }
+
         if (_pendingSubdivideGraph == null || _pendingSubdivideEdge == null)
             return;
 
@@ -210,6 +241,15 @@ public sealed class SelectMoveTool : ITool
             return;
         }
 
+        if (_isSelectionMove)
+        {
+            if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
+                context.History.Execute(SelectionCommands.MoveSelection(context.Map, context.Selection, MovePreviewDelta));
+
+            ResetInteractionState();
+            return;
+        }
+
         if (context.Selection.HasSelection)
         {
             if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
@@ -237,6 +277,32 @@ public sealed class SelectMoveTool : ITool
         }
     }
 
+    private Point CalculateSnappedSelectionDelta(EditorContext context, Point rawDelta)
+    {
+        var candidates = new List<Point>();
+
+        foreach (var roomId in context.Selection.RoomIds)
+        {
+            var room = context.Map.Rooms.FirstOrDefault(item => item.Id == roomId);
+            if (room != null)
+                candidates.Add(GetRoomBounds(room).TopLeft);
+        }
+
+        foreach (var entityId in context.Selection.EntityIds)
+        {
+            var entity = context.Map.Entities.FirstOrDefault(item => item.Id == entityId);
+            if (entity != null)
+                candidates.Add(entity.Position);
+        }
+
+        if (candidates.Count == 0)
+            return rawDelta;
+
+        var anchor = candidates[0];
+        var snappedAnchor = _snapping.Snap(anchor + rawDelta, context.Map.Grid);
+        return snappedAnchor - anchor;
+    }
+
     private void ResetInteractionState()
     {
         _selectedRoom = null;
@@ -254,6 +320,8 @@ public sealed class SelectMoveTool : ITool
         EdgePreviewPosition = null;
         NodePreviewPosition = null;
         MarqueePreview = null;
+        _isSelectionMove = false;
+        _selectionMoveStart = Point.Empty;
     }
 
     private bool TryGetNearestEdge(
