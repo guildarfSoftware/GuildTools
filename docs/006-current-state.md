@@ -50,6 +50,7 @@ The last verified state is:
 - Persistence shortcuts support Ctrl+N, Ctrl+O, Ctrl+S, and Ctrl+Shift+S.
 - Status bar and unsaved-close confirmation are implemented.
 - Right-side fixed-layer visibility/lock panel and basic properties panel are present.
+- Room and entity movement show snapped previews until release; edge subdivision shows a vertex preview until release.
 - The language selector updates the current culture.
 
 ## Not implemented

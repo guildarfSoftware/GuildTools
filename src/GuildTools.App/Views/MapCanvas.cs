@@ -16,6 +16,7 @@ using GuildTools.App.ViewModels;
 using SkiaSharp;
 using CorePoint = GuildTools.Core.Models.Point;
 using AvaloniaRect = Avalonia.Rect;
+using CoreRect = GuildTools.Core.Models.Rect;
 
 namespace GuildTools.App.Views;
 
@@ -128,6 +129,24 @@ public sealed class MapCanvas : Control
                 if (_edgeHandleWorld is { } edgeHandle)
                     RenderEdgeHandle(surface.Canvas, viewport, edgeHandle);
 
+                if (_session?.Tools.ActiveTool is SelectMoveTool selectTool)
+                {
+                    if (selectTool.MovingRoom != null)
+                        RenderRoomMovePreview(surface.Canvas, viewport, selectTool.MovingRoom, selectTool.MovePreviewDelta);
+
+                    if (selectTool.MovingEntity != null)
+                        RenderEntityMovePreview(surface.Canvas, viewport, selectTool.MovingEntity, selectTool.MovePreviewDelta);
+
+                    if (selectTool.NodePreviewPosition is { } nodePosition)
+                        RenderEdgeHandle(surface.Canvas, viewport, nodePosition);
+
+                    if (selectTool.EdgePreviewPosition is { } edgePosition)
+                        RenderEdgeHandle(surface.Canvas, viewport, edgePosition);
+
+                    if (selectTool.MarqueePreview is { } marquee)
+                        RenderMarqueePreview(surface.Canvas, viewport, marquee);
+                }
+
                 if (_session?.Tools.ActiveTool is FreeWallTool freeWallTool)
                     RenderFreeWallPreview(surface.Canvas, viewport, freeWallTool.PreviewPoints);
             }
@@ -155,6 +174,90 @@ public sealed class MapCanvas : Control
         {
             Color = new SKColor(110, 180, 255, 255),
             StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawRect(rect, fill);
+        canvas.DrawRect(rect, stroke);
+    }
+
+    private static void RenderRoomMovePreview(SKCanvas canvas, Viewport viewport, Room room, CorePoint delta)
+    {
+        if (room.Boundary.Nodes.Count < 3)
+            return;
+
+        using var path = new SKPath();
+        var first = viewport.WorldToScreen(room.Boundary.Nodes[0].Position + delta);
+        path.MoveTo((float)first.X, (float)first.Y);
+
+        foreach (var node in room.Boundary.Nodes.Skip(1))
+        {
+            var screen = viewport.WorldToScreen(node.Position + delta);
+            path.LineTo((float)screen.X, (float)screen.Y);
+        }
+
+        path.Close();
+
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(100, 170, 240, 55),
+            Style = SKPaintStyle.Fill
+        };
+        using var stroke = new SKPaint
+        {
+            Color = new SKColor(110, 180, 255, 255),
+            StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawPath(path, fill);
+        canvas.DrawPath(path, stroke);
+    }
+
+    private static void RenderEntityMovePreview(SKCanvas canvas, Viewport viewport, Entity entity, CorePoint delta)
+    {
+        var position = viewport.WorldToScreen(entity.Position + delta);
+        var radius = entity.Radius * viewport.Camera.Zoom;
+
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(entity.FillColor.R, entity.FillColor.G, entity.FillColor.B, 120),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        using var stroke = new SKPaint
+        {
+            Color = new SKColor(entity.FillColor.R, entity.FillColor.G, entity.FillColor.B, 255),
+            StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawCircle((float)position.X, (float)position.Y, (float)Math.Max(2, radius), fill);
+        canvas.DrawCircle((float)position.X, (float)position.Y, (float)Math.Max(2, radius), stroke);
+    }
+
+    private static void RenderMarqueePreview(SKCanvas canvas, Viewport viewport, CoreRect bounds)
+    {
+        var topLeft = viewport.WorldToScreen(bounds.TopLeft);
+        var bottomRight = viewport.WorldToScreen(bounds.BottomRight);
+        var rect = new SKRect(
+            (float)Math.Min(topLeft.X, bottomRight.X),
+            (float)Math.Min(topLeft.Y, bottomRight.Y),
+            (float)Math.Max(topLeft.X, bottomRight.X),
+            (float)Math.Max(topLeft.Y, bottomRight.Y));
+
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(110, 180, 255, 35),
+            Style = SKPaintStyle.Fill
+        };
+        using var stroke = new SKPaint
+        {
+            Color = new SKColor(110, 180, 255, 255),
+            StrokeWidth = 1,
             Style = SKPaintStyle.Stroke,
             IsAntialias = true
         };

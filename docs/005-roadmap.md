@@ -73,7 +73,7 @@
 | Task | Detail |
 |---|---|
 | 3.1 | [Partial] Implement `ITool`, `ToolManager`, `EditorContext`, `EditorSession` |
-| 3.2 | [Partial] Implement `SelectMoveTool`; room/entity move, wall edge subdivision, and node drag are present; live preview remains |
+| 3.2 | [Partial] Implement `SelectMoveTool`; snapped room/entity previews, wall edge subdivision, and node drag are present; all previews are verified |
 | 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
 | 3.4 | [Partial] Implement `FreeWallTool` (snapped segment polyline and canvas preview are present; freehand mode remains) |
 | 3.5 | [Partial] Implement `EraserTool` (rooms/entities and undo are present; free walls remain) |

@@ -7,52 +7,61 @@ public sealed class SelectMoveTool : ITool
 {
     private readonly IGeometryService _geometry;
     private readonly IWallGraphService _wallGraph;
+    private readonly ISnappingService _snapping;
+
     private Point _pressPosition;
     private Room? _selectedRoom;
     private Entity? _selectedEntity;
-    private WallGraph? _pendingSubdivideGraph;
-    private WallEdge? _pendingSubdivideEdge;
-    private SubdivideEdgeCommand? _subdivideCommand;
-    private bool _edgeDragStarted;
-    private bool _isMarquee;
     private WallNode? _selectedNode;
     private MoveNodeCommand? _moveNodeCommand;
+
+    private WallGraph? _pendingSubdivideGraph;
+    private WallEdge? _pendingSubdivideEdge;
+    private Point? _edgePreviewPosition;
+
+    private bool _isMarquee;
     private Point _marqueeStart;
     private Point _marqueeCurrent;
+
     private double _edgeHitThreshold = 12;
 
-    public SelectMoveTool() : this(new GeometryService(), new WallGraphService()) { }
+    public Room? MovingRoom { get; private set; }
+    public Entity? MovingEntity { get; private set; }
+    public Point MovePreviewDelta { get; private set; }
+    public Point? EdgePreviewPosition
+    {
+        get => _edgePreviewPosition;
+        private set => _edgePreviewPosition = value;
+    }
+    public Point? NodePreviewPosition { get; private set; }
+    public Rect? MarqueePreview { get; private set; }
+
+    public SelectMoveTool() : this(new GeometryService(), new WallGraphService(), new SnappingService()) { }
 
     public SelectMoveTool(IGeometryService geometry)
-        : this(geometry, new WallGraphService()) { }
+        : this(geometry, new WallGraphService(), new SnappingService()) { }
 
     public SelectMoveTool(IGeometryService geometry, IWallGraphService wallGraph)
+        : this(geometry, wallGraph, new SnappingService()) { }
+
+    public SelectMoveTool(IGeometryService geometry, IWallGraphService wallGraph, ISnappingService snapping)
     {
         _geometry = geometry;
         _wallGraph = wallGraph;
+        _snapping = snapping;
     }
 
     public string Id => "select";
 
     public void SetEdgeHitThreshold(double worldThreshold)
     {
-        _edgeHitThreshold = worldThreshold > 0
-            ? worldThreshold
-            : 12;
+        _edgeHitThreshold = worldThreshold > 0 ? worldThreshold : 12;
     }
 
     public void OnPointerPressed(EditorContext context, Point position)
     {
+        ResetInteractionState();
         _pressPosition = position;
-        _selectedRoom = null;
-        _selectedEntity = null;
-        _pendingSubdivideGraph = null;
-        _pendingSubdivideEdge = null;
-        _subdivideCommand = null;
-        _edgeDragStarted = false;
-        _isMarquee = false;
-        _selectedNode = null;
-        _moveNodeCommand = null;
         context.Selection.Clear();
 
         foreach (var room in context.Map.Rooms)
@@ -80,6 +89,7 @@ public sealed class SelectMoveTool : ITool
             if (_geometry.Distance(position, entity.Position) <= entity.Radius)
             {
                 _selectedEntity = entity;
+                MovingEntity = entity;
                 context.Selection.SelectEntity(entity.Id);
                 return;
             }
@@ -102,6 +112,7 @@ public sealed class SelectMoveTool : ITool
             if (_geometry.PointInPolygon(position, vertices))
             {
                 _selectedRoom = room;
+                MovingRoom = room;
                 context.Selection.SelectRoom(room.Id);
                 return;
             }
@@ -127,21 +138,42 @@ public sealed class SelectMoveTool : ITool
     {
         if (_selectedNode != null)
         {
+            var snapped = _snapping.Snap(position, context.Map.Grid);
+            NodePreviewPosition = snapped;
+
             if (_moveNodeCommand == null)
             {
-                _moveNodeCommand = new MoveNodeCommand(_selectedNode, position);
+                _moveNodeCommand = new MoveNodeCommand(_selectedNode, snapped);
                 context.History.Execute(_moveNodeCommand);
             }
             else
             {
-                _moveNodeCommand.MoveTo(position);
+                _moveNodeCommand.MoveTo(snapped);
             }
+            return;
+        }
+
+        if (_selectedRoom != null)
+        {
+            var rawDelta = position - _pressPosition;
+            var originalBounds = GetRoomBounds(_selectedRoom);
+            var snappedTopLeft = _snapping.Snap(originalBounds.TopLeft + rawDelta, context.Map.Grid);
+            MovePreviewDelta = snappedTopLeft - originalBounds.TopLeft;
+            return;
+        }
+
+        if (_selectedEntity != null)
+        {
+            var rawDelta = position - _pressPosition;
+            var snappedPosition = _snapping.Snap(_selectedEntity.Position + rawDelta, context.Map.Grid);
+            MovePreviewDelta = snappedPosition - _selectedEntity.Position;
             return;
         }
 
         if (_isMarquee)
         {
             _marqueeCurrent = position;
+            MarqueePreview = Rect.FromPoints(_marqueeStart, _marqueeCurrent);
             return;
         }
 
@@ -149,30 +181,19 @@ public sealed class SelectMoveTool : ITool
             return;
 
         if (_geometry.Distance(_pressPosition, position) < 4)
+        {
+            EdgePreviewPosition = null;
             return;
+        }
 
-        if (!_edgeDragStarted)
-        {
-            _subdivideCommand = new SubdivideEdgeCommand(
-                _pendingSubdivideGraph,
-                _pendingSubdivideEdge.Id,
-                position,
-                _wallGraph);
-            context.History.Execute(_subdivideCommand);
-            _edgeDragStarted = true;
-        }
-        else
-        {
-            _subdivideCommand!.MoveTo(position);
-        }
+        EdgePreviewPosition = _snapping.Snap(position, context.Map.Grid);
     }
 
     public void OnPointerReleased(EditorContext context, Point position)
     {
         if (_selectedNode != null)
         {
-            _selectedNode = null;
-            _moveNodeCommand = null;
+            ResetInteractionState();
             return;
         }
 
@@ -181,32 +202,58 @@ public sealed class SelectMoveTool : ITool
             _marqueeCurrent = position;
             SelectMarquee(context);
             _isMarquee = false;
+            MarqueePreview = null;
             return;
         }
 
-        if (_pendingSubdivideGraph != null)
+        if (_pendingSubdivideGraph != null && _pendingSubdivideEdge != null)
         {
-            _pendingSubdivideGraph = null;
-            _pendingSubdivideEdge = null;
-            _subdivideCommand = null;
-            _edgeDragStarted = false;
+            if (EdgePreviewPosition != null)
+            {
+                context.History.Execute(new SubdivideEdgeCommand(
+                    _pendingSubdivideGraph,
+                    _pendingSubdivideEdge.Id,
+                    EdgePreviewPosition.Value,
+                    _wallGraph));
+            }
+
+            ResetInteractionState();
             return;
         }
-
-        var delta = position - _pressPosition;
-        if (_geometry.Distance(Point.Empty, delta) <= 0.001)
-            return;
 
         if (_selectedRoom != null)
         {
-            context.History.Execute(new MoveRoomCommand(_selectedRoom, delta));
-            _selectedRoom = null;
+            if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
+                context.History.Execute(new MoveRoomCommand(_selectedRoom, MovePreviewDelta));
+
+            ResetInteractionState();
+            return;
         }
-        else if (_selectedEntity != null)
+
+        if (_selectedEntity != null)
         {
-            context.History.Execute(new MoveEntityCommand(_selectedEntity, delta));
-            _selectedEntity = null;
+            if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
+                context.History.Execute(new MoveEntityCommand(_selectedEntity, MovePreviewDelta));
+
+            ResetInteractionState();
         }
+    }
+
+    private void ResetInteractionState()
+    {
+        _selectedRoom = null;
+        _selectedEntity = null;
+        _selectedNode = null;
+        _moveNodeCommand = null;
+        _pendingSubdivideGraph = null;
+        _pendingSubdivideEdge = null;
+        _isMarquee = false;
+        MovingRoom = null;
+        MovingEntity = null;
+        MovePreviewDelta = Point.Empty;
+        EdgePreviewPosition = null;
+        NodePreviewPosition = null;
+        MarqueePreview = null;
     }
 
     private void SelectMarquee(EditorContext context)
@@ -218,8 +265,7 @@ public sealed class SelectMoveTool : ITool
 
         foreach (var room in context.Map.Rooms)
         {
-            var roomBounds = GetRoomBounds(room);
-            if (roomBounds.IntersectsWith(bounds))
+            if (GetRoomBounds(room).IntersectsWith(bounds))
                 roomIds.Add(room.Id);
         }
 

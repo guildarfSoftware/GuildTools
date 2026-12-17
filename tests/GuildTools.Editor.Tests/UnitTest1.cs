@@ -154,12 +154,52 @@ public class EditorFoundationTests
         var tool = new SelectMoveTool();
 
         tool.OnPointerPressed(context, new Point(50, 50));
+        tool.OnPointerMoved(context, new Point(80, 70));
         tool.OnPointerReleased(context, new Point(80, 70));
 
         Assert.Contains(room.Id, context.Selection.RoomIds);
         Assert.Equal(new Point(30, 20), room.Boundary.Nodes[0].Position);
         Assert.True(context.History.Undo());
         Assert.Equal(new Point(0, 0), room.Boundary.Nodes[0].Position);
+    }
+
+    [Fact]
+    public void SelectMoveTool_MovesRoomPreviewSnapsToGrid()
+    {
+        var map = new Map
+        {
+            Grid = new GridSettings
+            {
+                SnappingEnabled = true,
+                CellSizeFeet = 5,
+                PixelsPerFoot = 20
+            }
+        };
+        var room = new Room
+        {
+            Id = "room-snap",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(10, 10) },
+                    new WallNode { Id = "n2", Position = new Point(110, 10) },
+                    new WallNode { Id = "n3", Position = new Point(110, 110) },
+                    new WallNode { Id = "n4", Position = new Point(10, 110) }
+                }
+            }
+        };
+        map.Rooms.Add(room);
+        var context = new EditorContext(map);
+        var tool = new SelectMoveTool();
+
+        tool.OnPointerPressed(context, new Point(50, 50));
+        tool.OnPointerMoved(context, new Point(112, 113));
+
+        Assert.Equal(new Point(90, 90), tool.MovePreviewDelta);
+
+        tool.OnPointerReleased(context, new Point(112, 113));
+        Assert.Equal(new Point(100, 100), room.Boundary.Nodes[0].Position);
     }
 
     [Fact]
@@ -177,6 +217,7 @@ public class EditorFoundationTests
         var tool = new SelectMoveTool();
 
         tool.OnPointerPressed(context, new Point(100, 100));
+        tool.OnPointerMoved(context, new Point(130, 145));
         tool.OnPointerReleased(context, new Point(130, 145));
 
         Assert.Contains(entity.Id, context.Selection.EntityIds);
@@ -385,6 +426,7 @@ public class EditorFoundationTests
             var tool = new SelectMoveTool();
             tool.OnPointerPressed(context, point);
             tool.OnPointerMoved(context, point + new Point(5, 5));
+            tool.OnPointerReleased(context, point + new Point(5, 5));
 
             Assert.Equal(5, testRoom.Boundary.Nodes.Count);
             Assert.Equal(5, testRoom.Boundary.Edges.Count);
