@@ -362,6 +362,58 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectMoveTool_SubdividesTheExactClickedEdge()
+    {
+        var edges = new[]
+        {
+            (new Point(50, 0), new Point(50, 20), "north"),
+            (new Point(100, 50), new Point(120, 50), "east"),
+            (new Point(50, 100), new Point(50, 120), "south"),
+            (new Point(0, 50), new Point(-20, 50), "west")
+        };
+
+        foreach (var (press, drag, expectedEdgeId) in edges)
+        {
+            var map = new Map();
+            var room = new Room
+            {
+                Id = "room-exact-edge",
+                Boundary = new WallGraph
+                {
+                    Nodes =
+                    {
+                        new WallNode { Id = "n1", Position = new Point(0, 0) },
+                        new WallNode { Id = "n2", Position = new Point(100, 0) },
+                        new WallNode { Id = "n3", Position = new Point(100, 100) },
+                        new WallNode { Id = "n4", Position = new Point(0, 100) }
+                    },
+                    Edges =
+                    {
+                        new WallEdge { Id = "north", StartNodeId = "n1", EndNodeId = "n2" },
+                        new WallEdge { Id = "east", StartNodeId = "n2", EndNodeId = "n3" },
+                        new WallEdge { Id = "south", StartNodeId = "n3", EndNodeId = "n4" },
+                        new WallEdge { Id = "west", StartNodeId = "n4", EndNodeId = "n1" }
+                    }
+                }
+            };
+            map.Rooms.Add(room);
+
+            var context = new EditorContext(map);
+            var tool = new SelectMoveTool();
+            tool.OnPointerPressed(context, press);
+
+            Assert.Same(room.Boundary, tool.EdgePreviewGraph);
+            Assert.Equal(expectedEdgeId, tool.EdgePreviewEdge?.Id);
+
+            tool.OnPointerMoved(context, drag);
+            tool.OnPointerReleased(context, drag);
+
+            Assert.Equal(5, room.Boundary.Nodes.Count);
+            Assert.Equal(5, room.Boundary.Edges.Count);
+        }
+    }
+
+    [Fact]
     public void SelectMoveTool_PreservesEachRoomEdge()
     {
         var map = new Map();

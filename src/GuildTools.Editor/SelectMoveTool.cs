@@ -28,6 +28,8 @@ public sealed class SelectMoveTool : ITool
     public Room? MovingRoom { get; private set; }
     public Entity? MovingEntity { get; private set; }
     public Point MovePreviewDelta { get; private set; }
+    public WallGraph? EdgePreviewGraph { get; private set; }
+    public WallEdge? EdgePreviewEdge { get; private set; }
     public Point? EdgePreviewPosition
     {
         get => _edgePreviewPosition;
@@ -102,6 +104,8 @@ public sealed class SelectMoveTool : ITool
             {
                 _pendingSubdivideGraph = room.Boundary;
                 _pendingSubdivideEdge = edge;
+                EdgePreviewGraph = room.Boundary;
+                EdgePreviewEdge = edge;
                 return;
             }
         }
@@ -125,6 +129,8 @@ public sealed class SelectMoveTool : ITool
             {
                 _pendingSubdivideGraph = freeWall.Graph;
                 _pendingSubdivideEdge = edge;
+                EdgePreviewGraph = freeWall.Graph;
+                EdgePreviewEdge = edge;
                 return;
             }
         }
@@ -186,7 +192,11 @@ public sealed class SelectMoveTool : ITool
             return;
         }
 
-        EdgePreviewPosition = _snapping.Snap(position, context.Map.Grid);
+        var projected = _wallGraph.ClosestPointOnEdge(
+            _pendingSubdivideGraph,
+            _pendingSubdivideEdge.Id,
+            position);
+        EdgePreviewPosition = _snapping.Snap(projected, context.Map.Grid);
     }
 
     public void OnPointerReleased(EditorContext context, Point position)
@@ -247,6 +257,8 @@ public sealed class SelectMoveTool : ITool
         _moveNodeCommand = null;
         _pendingSubdivideGraph = null;
         _pendingSubdivideEdge = null;
+        EdgePreviewGraph = null;
+        EdgePreviewEdge = null;
         _isMarquee = false;
         MovingRoom = null;
         MovingEntity = null;

@@ -140,8 +140,12 @@ public sealed class MapCanvas : Control
                     if (selectTool.NodePreviewPosition is { } nodePosition)
                         RenderEdgeHandle(surface.Canvas, viewport, nodePosition);
 
-                    if (selectTool.EdgePreviewPosition is { } edgePosition)
-                        RenderEdgeHandle(surface.Canvas, viewport, edgePosition);
+                    if (selectTool.EdgePreviewGraph is { } edgeGraph &&
+                        selectTool.EdgePreviewEdge is { } edge &&
+                        selectTool.EdgePreviewPosition is { } edgePosition)
+                    {
+                        RenderEdgeSplitPreview(surface.Canvas, viewport, edgeGraph, edge, edgePosition);
+                    }
 
                     if (selectTool.MarqueePreview is { } marquee)
                         RenderMarqueePreview(surface.Canvas, viewport, marquee);
@@ -237,6 +241,45 @@ public sealed class MapCanvas : Control
 
         canvas.DrawCircle((float)position.X, (float)position.Y, (float)Math.Max(2, radius), fill);
         canvas.DrawCircle((float)position.X, (float)position.Y, (float)Math.Max(2, radius), stroke);
+    }
+
+    private static void RenderEdgeSplitPreview(
+        SKCanvas canvas,
+        Viewport viewport,
+        WallGraph graph,
+        WallEdge edge,
+        CorePoint previewPosition)
+    {
+        var startNode = graph.Nodes.FirstOrDefault(node => node.Id == edge.StartNodeId);
+        var endNode = graph.Nodes.FirstOrDefault(node => node.Id == edge.EndNodeId);
+        if (startNode == null || endNode == null)
+            return;
+
+        var start = viewport.WorldToScreen(startNode.Position);
+        var preview = viewport.WorldToScreen(previewPosition);
+        var end = viewport.WorldToScreen(endNode.Position);
+
+        using var original = new SKPaint
+        {
+            Color = new SKColor(180, 190, 200, 120),
+            StrokeWidth = 2,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true,
+            PathEffect = SKPathEffect.CreateDash([8, 6], 0)
+        };
+        using var previewPaint = new SKPaint
+        {
+            Color = new SKColor(110, 180, 255, 255),
+            StrokeWidth = 3,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        canvas.DrawLine((float)start.X, (float)start.Y, (float)preview.X, (float)preview.Y, previewPaint);
+        canvas.DrawLine((float)preview.X, (float)preview.Y, (float)end.X, (float)end.Y, previewPaint);
+
+        canvas.DrawCircle((float)preview.X, (float)preview.Y, 7, original);
+        canvas.DrawCircle((float)preview.X, (float)preview.Y, 5, previewPaint);
     }
 
     private static void RenderMarqueePreview(SKCanvas canvas, Viewport viewport, CoreRect bounds)
