@@ -72,7 +72,7 @@ The last verified state is:
 - `EraserTool` removes rooms, free walls, and entities with undo.
 - `FreeWallTool` supports snapped segment polylines and freehand trails, both with undo.
 - Avalonia canvas integrates Select, Room, Free Wall, and Eraser tools with `V`, `R`, `P`, `E`, `Enter`, `Ctrl+Z`, and `Ctrl+Y` shortcuts.
-- Multi-selection and marquee hit-testing are available in `SelectionService`/`SelectMoveTool`.
+- Multi-selection, marquee hit-testing, Delete, Ctrl+A, Ctrl+D, and compound multi-selection move/delete/duplicate commands are available.
 - Room/entity canvas integration remains partially complete; live drag preview is pending.
 - Wall/node hit-testing and virtual edge handles remain pending.
 - Room drawing tool.

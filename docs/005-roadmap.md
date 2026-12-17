@@ -77,8 +77,8 @@
 | 3.3 | [Partial] Implement `DrawRoomTool` (rectangle quick-draw and optional snapping are present; closed polygon drawing remains) |
 | 3.4 | [Done] Implement `FreeWallTool` (snapped segment polyline, freehand trail capture, and canvas preview are present) |
 | 3.5 | [Done] Implement `EraserTool` for rooms, free walls, and entities with undo |
-| 3.6 | [Partial] Implement `SelectionService` single/multi selection and marquee hit-testing; visual marquee remains |
-| 3.7 | [Partial] Implement `CommandHistory`; generic history plus room/entity/node move, room/entity/free-wall add/remove, and edge subdivision are present |
+| 3.6 | [Partial] Implement `SelectionService` single/multi selection and marquee hit-testing; visual marquee preview is present |
+| 3.7 | [Partial] Implement `CommandHistory`; generic history plus multi-selection move/delete/duplicate, room/entity/node move, add/remove, and edge subdivision are present |
 | 3.8 | Implement **edge subdivision UX** in `SelectMoveTool` (hover edge → virtual handle → drag to split edge into two at a new node) |
 | 3.9 | Entity support (place, move, delete minimal tokens) |
 | 3.10 | Functional grid (snapping active in tools) + layers with visibility |

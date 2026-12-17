@@ -537,6 +537,33 @@ public sealed class MapCanvas : Control
             InvalidateVisual();
             e.Handled = true;
         }
+        else if (e.Key == Key.Delete)
+        {
+            _session.Context.History.Execute(
+                SelectionCommands.DeleteSelection(_session.Context.Map, _session.Context.Selection));
+            _session.Context.Selection.Clear();
+            if (DataContext is MainViewModel viewModel)
+                viewModel.MarkDirty();
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.D)
+        {
+            _session.Context.History.Execute(
+                new DuplicateSelectionCommand(_session.Context.Map, _session.Context.Selection, new CorePoint(40, 40)));
+            if (DataContext is MainViewModel viewModel)
+                viewModel.MarkDirty();
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.A)
+        {
+            _session.Context.Selection.SetRooms(_session.Context.Map.Rooms.Select(room => room.Id));
+            _session.Context.Selection.SetFreeWalls(_session.Context.Map.FreeWalls.Select(wall => wall.Id));
+            _session.Context.Selection.SetEntities(_session.Context.Map.Entities.Select(entity => entity.Id));
+            InvalidateVisual();
+            e.Handled = true;
+        }
         else if (e.Key == Key.V)
         {
             _session.Tools.Activate("select");

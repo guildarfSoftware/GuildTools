@@ -33,6 +33,67 @@ public class EditorFoundationTests
     }
 
     [Fact]
+    public void SelectionCommands_DeleteSelectionSupportsUndo()
+    {
+        var map = new Map();
+        var room = new Room { Id = "room-delete", Boundary = new WallGraph() };
+        var entity = new Entity { Id = "entity-delete", Position = Point.Empty };
+        map.Rooms.Add(room);
+        map.Entities.Add(entity);
+        var selection = new SelectionService();
+        selection.SelectRoom(room.Id);
+        selection.AddEntity(entity.Id);
+        var history = new CommandHistory();
+
+        history.Execute(SelectionCommands.DeleteSelection(map, selection));
+
+        Assert.Empty(map.Rooms);
+        Assert.Empty(map.Entities);
+        Assert.True(history.Undo());
+        Assert.Contains(room, map.Rooms);
+        Assert.Contains(entity, map.Entities);
+    }
+
+    [Fact]
+    public void SelectionCommands_DuplicateAndMoveSelection()
+    {
+        var map = new Map();
+        var room = new Room
+        {
+            Id = "room-source",
+            Boundary = new WallGraph
+            {
+                Nodes =
+                {
+                    new WallNode { Id = "n1", Position = new Point(0, 0) },
+                    new WallNode { Id = "n2", Position = new Point(100, 0) }
+                }
+            }
+        };
+        var entity = new Entity { Id = "entity-source", Position = new Point(50, 50), Radius = 10 };
+        map.Rooms.Add(room);
+        map.Entities.Add(entity);
+        var selection = new SelectionService();
+        selection.SelectRoom(room.Id);
+        selection.AddEntity(entity.Id);
+        var history = new CommandHistory();
+
+        history.Execute(new DuplicateSelectionCommand(map, selection, new Point(20, 20)));
+
+        Assert.Equal(2, map.Rooms.Count);
+        Assert.Equal(2, map.Entities.Count);
+
+        var duplicateRoom = map.Rooms.Single(item => item.Id != room.Id);
+        var duplicateEntity = map.Entities.Single(item => item.Id != entity.Id);
+        Assert.Equal(new Point(20, 20), duplicateRoom.Boundary.Nodes[0].Position);
+        Assert.Equal(new Point(70, 70), duplicateEntity.Position);
+
+        history.Execute(SelectionCommands.MoveSelection(map, selection, new Point(10, 10)));
+        Assert.Equal(new Point(10, 10), room.Boundary.Nodes[0].Position);
+        Assert.Equal(new Point(60, 60), entity.Position);
+    }
+
+    [Fact]
     public void SelectMoveTool_MovesRoomNodeWithUndoAndRedo()
     {
         var map = new Map();

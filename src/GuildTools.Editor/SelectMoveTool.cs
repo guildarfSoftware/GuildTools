@@ -210,6 +210,15 @@ public sealed class SelectMoveTool : ITool
             return;
         }
 
+        if (context.Selection.HasSelection)
+        {
+            if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
+                context.History.Execute(SelectionCommands.MoveSelection(context.Map, context.Selection, MovePreviewDelta));
+
+            ResetInteractionState();
+            return;
+        }
+
         if (_selectedRoom != null)
         {
             if (_geometry.Distance(Point.Empty, MovePreviewDelta) > 0.001)
